@@ -1,6 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  skipTrailingSlashRedirect: true,
+  experimental: {
+    agentUpgrade: "security",
+  },
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "images.unsplash.com" },
@@ -27,8 +31,16 @@ const nextConfig: NextConfig = {
     const backendUrl = process.env.INTERNAL_API_URL || "http://127.0.0.1:8000";
     return [
       {
+        source: "/api/v1/:path*/",
+        destination: `${backendUrl}/api/v1/:path*/`,
+      },
+      {
         source: "/api/v1/:path*",
         destination: `${backendUrl}/api/v1/:path*`,
+      },
+      {
+        source: "/media/:path*/",
+        destination: `${backendUrl}/media/:path*/`,
       },
       {
         source: "/media/:path*",
