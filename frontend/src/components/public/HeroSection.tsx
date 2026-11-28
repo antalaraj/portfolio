@@ -105,7 +105,7 @@ export function HeroSection({ profile, config = {} }: HeroSectionProps) {
       if (headlineWords && headlineWords.length > 0) {
         tl.fromTo(
           headlineWords,
-          { yPercent: 105, opacity: 0 },
+          { yPercent: 125, opacity: 0 },
           { yPercent: 0, opacity: 1, duration: 0.58, stagger: 0.038 },
           "-=0.3"
         );
@@ -210,7 +210,7 @@ export function HeroSection({ profile, config = {} }: HeroSectionProps) {
       return (
         <span
           key={idx}
-          className="inline-block overflow-hidden align-bottom pb-[0.06em] -mb-[0.06em]"
+          className="inline-block overflow-hidden align-bottom pt-[0.04em] -mt-[0.04em] pb-[0.2em] -mb-[0.2em]"
         >
           <span
             data-hero-word

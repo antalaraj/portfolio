@@ -53,7 +53,7 @@ export function SplitTextReveal({
     const ctx = gsap.context(() => {
       gsap.fromTo(
         words,
-        { yPercent: 110, opacity: 0 },
+        { yPercent: 125, opacity: 0 },
         {
           yPercent: 0,
           opacity: 1,
@@ -80,7 +80,7 @@ export function SplitTextReveal({
   const tokens = text.split(/(\s+)/);
 
   return (
-    <Tag ref={containerRef as React.RefObject<never>} className={cn("overflow-hidden", className)}>
+    <Tag ref={containerRef as React.RefObject<never>} className={className}>
       {tokens.map((token, idx) => {
         if (/^\s+$/.test(token)) {
           return <span key={idx}>{token}</span>;
@@ -88,7 +88,7 @@ export function SplitTextReveal({
         const cleanWord = token.replace(/[.,!?;:]/g, "");
         const highlightClass = highlightWords[cleanWord] || highlightWords[token] || "";
         return (
-          <span key={idx} className="inline-block overflow-hidden align-bottom pb-[0.06em] -mb-[0.06em]">
+          <span key={idx} className="inline-block overflow-hidden align-bottom pt-[0.04em] -mt-[0.04em] pb-[0.2em] -mb-[0.2em]">
             <span
               data-split-word
               className={cn("inline-block will-change-transform", wordClassName, highlightClass)}
