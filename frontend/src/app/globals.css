@@ -6,7 +6,7 @@
   src: url("/fonts/geist-latin.woff2") format("woff2");
   font-weight: 100 900;
   font-style: normal;
-  font-display: swap;
+  font-display: optional;
 }
 
 @font-face {
@@ -14,7 +14,7 @@
   src: url("/fonts/geist-mono-latin.woff2") format("woff2");
   font-weight: 100 900;
   font-style: normal;
-  font-display: swap;
+  font-display: optional;
 }
 
 /* ─── Design Tokens ─────────────────────────────────────── */
@@ -35,8 +35,8 @@
     --border-subtle: #F1F5F9;
 
     /* Fluid Typography Scale */
-    --text-hero-xl: clamp(2.375rem, 5.2vw, 4.75rem);
-    --text-hero-sub: clamp(1.125rem, 2vw, 1.5rem);
+    --text-hero-xl: clamp(2rem, 3.15vw, 3.25rem);
+    --text-hero-sub: clamp(1.0625rem, 1.8vw, 1.375rem);
     --text-section: clamp(1.875rem, 3.6vw, 3.25rem);
     --text-editorial: clamp(1.375rem, 2.5vw, 2.25rem);
     --text-lead: clamp(1rem, 1.4vw, 1.1875rem);

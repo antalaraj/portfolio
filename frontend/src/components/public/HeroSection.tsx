@@ -82,86 +82,76 @@ export function HeroSection({ profile, config = {} }: HeroSectionProps) {
 
       const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
 
-      // 1. Subtle availability & role reveal
+      // 1. Subtle availability reveal
       if (badgeRef.current) {
         tl.fromTo(
           badgeRef.current,
-          { opacity: 0, y: 12 },
-          { opacity: 1, y: 0, duration: 0.55 }
+          { opacity: 0, y: 10 },
+          { opacity: 1, y: 0, duration: 0.42 }
         );
       }
 
-      // 2. Name typography reveal
+      // 2. Name & role typography reveal
       if (nameRef.current) {
         tl.fromTo(
           nameRef.current,
-          { opacity: 0, y: 20 },
-          { opacity: 1, y: 0, duration: 0.6 },
-          "-=0.32"
-        );
-      }
-
-      // 3. Role title upward movement
-      if (roleRef.current) {
-        tl.fromTo(
-          roleRef.current,
           { opacity: 0, y: 14 },
-          { opacity: 1, y: 0, duration: 0.5 },
-          "-=0.38"
+          { opacity: 1, y: 0, duration: 0.45 },
+          "-=0.28"
         );
       }
 
-      // 4. Main editorial headline progressive word reveal
+      // 3. Main editorial headline progressive word reveal
       if (headlineWords && headlineWords.length > 0) {
         tl.fromTo(
           headlineWords,
-          { yPercent: 110, opacity: 0 },
-          { yPercent: 0, opacity: 1, duration: 0.72, stagger: 0.05 },
-          "-=0.35"
+          { yPercent: 105, opacity: 0 },
+          { yPercent: 0, opacity: 1, duration: 0.58, stagger: 0.038 },
+          "-=0.3"
         );
       }
 
-      // 5. Profile portrait settles smoothly on desktop without shifting mobile LCP paint
+      // 4. Profile portrait settles smoothly on desktop without shifting mobile LCP paint
       const mmHero = gsap.matchMedia();
       mmHero.add("(min-width: 768px)", () => {
         if (imageWrapRef.current) {
           tl.fromTo(
             imageWrapRef.current,
-            { scale: 1.03, y: 10 },
-            { scale: 1, y: 0, duration: 0.75, ease: "power2.out" },
+            { scale: 1.03, y: 8 },
+            { scale: 1, y: 0, duration: 0.65, ease: "power2.out" },
             0
           );
         }
       });
 
-      // 6. Supporting description
+      // 5. Supporting description
       if (bioRef.current) {
         tl.fromTo(
           bioRef.current,
-          { opacity: 0, y: 14 },
-          { opacity: 1, y: 0, duration: 0.55 },
-          "-=0.55"
-        );
-      }
-
-      // 7. Action buttons staggered entrance
-      if (ctasRef.current) {
-        const items = ctasRef.current.querySelectorAll("[data-hero-cta]");
-        tl.fromTo(
-          items,
-          { opacity: 0, y: 12 },
-          { opacity: 1, y: 0, duration: 0.5, stagger: 0.07 },
+          { opacity: 0, y: 10 },
+          { opacity: 1, y: 0, duration: 0.45 },
           "-=0.35"
         );
       }
 
-      // 8. Scroll indicator
+      // 6. Action buttons staggered entrance
+      if (ctasRef.current) {
+        const items = ctasRef.current.querySelectorAll("[data-hero-cta]");
+        tl.fromTo(
+          items,
+          { opacity: 0, y: 10 },
+          { opacity: 1, y: 0, duration: 0.4, stagger: 0.05 },
+          "-=0.28"
+        );
+      }
+
+      // 7. Scroll indicator
       if (scrollHintRef.current) {
         tl.fromTo(
           scrollHintRef.current,
-          { opacity: 0, y: 8 },
-          { opacity: 1, y: 0, duration: 0.45 },
-          "-=0.2"
+          { opacity: 0, y: 6 },
+          { opacity: 1, y: 0, duration: 0.35 },
+          "-=0.15"
         );
       }
 
@@ -209,13 +199,38 @@ export function HeroSection({ profile, config = {} }: HeroSectionProps) {
     }
   };
 
-  const headlineTokens = "Building Intelligent Systems. Engineering What's Next.".split(/(\s+)/);
+  const line1Tokens = "Building Intelligent Systems.".split(/(\s+)/);
+  const line2Tokens = "Engineering What's Next.".split(/(\s+)/);
+
+  const renderTokens = (tokens: string[]) =>
+    tokens.map((token, idx) => {
+      if (/^\s+$/.test(token)) return <span key={idx}>{token}</span>;
+      const clean = token.replace(/[.,']/g, "");
+      const accent = clean === "Intelligent" || clean === "Next";
+      return (
+        <span
+          key={idx}
+          className="inline-block overflow-hidden align-bottom pb-[0.06em] -mb-[0.06em]"
+        >
+          <span
+            data-hero-word
+            className={`inline-block ${
+              accent
+                ? "bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent"
+                : ""
+            }`}
+          >
+            {token}
+          </span>
+        </span>
+      );
+    });
 
   return (
     <section
       ref={sectionRef}
       id="hero"
-      className="relative min-h-[calc(100vh-1rem)] flex flex-col justify-center pt-20 pb-8 sm:pt-28 sm:pb-16 bg-white border-b border-gray-100 overflow-hidden"
+      className="relative min-h-[100svh] flex flex-col justify-center pt-20 pb-8 sm:pt-24 sm:pb-10 bg-white border-b border-gray-100 overflow-hidden"
     >
       {/* Restrained Apple-like ambient lighting */}
       <div
@@ -223,12 +238,12 @@ export function HeroSection({ profile, config = {} }: HeroSectionProps) {
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            "radial-gradient(ellipse 75% 50% at 50% -8%, rgba(37,99,235,0.06) 0%, transparent 68%), radial-gradient(ellipse 45% 35% at 85% 65%, rgba(109,40,217,0.035) 0%, transparent 65%)",
+            "radial-gradient(ellipse 75% 50% at 50% -8%, rgba(37,99,235,0.06) 0%, transparent 68%), radial-gradient(ellipse 45% 35% at 85% 65%, rgba(79,70,229,0.035) 0%, transparent 65%)",
         }}
       />
 
       <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 lg:gap-12 items-center">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-10 items-center">
           {/* Portrait Column (First on mobile, Right on desktop) */}
           <div
             ref={imageWrapRef}
@@ -238,7 +253,7 @@ export function HeroSection({ profile, config = {} }: HeroSectionProps) {
           >
             <div
               ref={imageInnerRef}
-              className="relative group w-full max-w-[168px] sm:max-w-[260px] lg:max-w-[390px] transition-transform duration-300 ease-out will-change-transform"
+              className="relative group w-full max-w-[168px] sm:max-w-[240px] lg:max-w-[310px] xl:max-w-[355px] transition-transform duration-300 ease-out will-change-transform"
             >
               <div className="relative w-full aspect-[4/5] rounded-3xl bg-[#F5F5F7] border border-gray-200/90 p-2 sm:p-2.5 shadow-[0_24px_60px_-20px_rgba(15,23,42,0.14)]">
                 <div className="w-full h-full rounded-2xl overflow-hidden bg-slate-100 relative">
@@ -247,7 +262,7 @@ export function HeroSection({ profile, config = {} }: HeroSectionProps) {
                       src={resolveMediaUrl(profile.avatar_url)}
                       alt={`${displayName} — AI Engineer`}
                       fill
-                      sizes="(max-width: 640px) 168px, (max-width: 1024px) 260px, 390px"
+                      sizes="(max-width: 640px) 168px, (max-width: 1024px) 240px, (max-width: 1280px) 310px, 355px"
                       quality={90}
                       priority
                       fetchPriority="high"
@@ -262,7 +277,7 @@ export function HeroSection({ profile, config = {} }: HeroSectionProps) {
                 </div>
 
                 {showExperienceBadge && (
-                  <div className="absolute -bottom-3 -left-3 bg-white/95 backdrop-blur-md rounded-xl border border-gray-200 py-2 px-3 shadow-md flex items-center gap-2">
+                  <div className="absolute -bottom-3 -left-3 bg-white/95 backdrop-blur-md rounded-xl border border-gray-200 py-1.5 px-3 shadow-md flex items-center gap-2">
                     <div className="w-6 h-6 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0">
                       <Sparkles className="w-3.5 h-3.5" />
                     </div>
@@ -280,7 +295,7 @@ export function HeroSection({ profile, config = {} }: HeroSectionProps) {
 
           {/* Editorial Content Column (Second on mobile, Left on desktop) */}
           <div className="lg:col-span-7 order-2 lg:order-1 text-center lg:text-left">
-            <div ref={badgeRef} className="inline-flex items-center gap-2 px-3.5 py-1.5 mb-5 rounded-full bg-[#F5F5F7] border border-gray-200/80 text-xs font-medium text-slate-700">
+            <div ref={badgeRef} className="inline-flex items-center gap-2 px-3 py-1 mb-3.5 sm:mb-4 rounded-full bg-[#F5F5F7] border border-gray-200/80 text-xs font-medium text-slate-700">
               <span className="relative flex h-2 w-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
@@ -288,42 +303,24 @@ export function HeroSection({ profile, config = {} }: HeroSectionProps) {
               <span>{badgeText}</span>
             </div>
 
-            <div ref={nameRef} className="text-sm sm:text-base font-semibold tracking-tight text-blue-600">
-              {displayName}
+            <div ref={nameRef} className="flex flex-wrap items-center justify-center lg:justify-start gap-x-2.5 gap-y-1">
+              <span className="text-base sm:text-lg font-semibold tracking-tight text-blue-600">
+                {displayName}
+              </span>
+              <span className="text-slate-300" aria-hidden="true">•</span>
+              <p ref={roleRef} className="text-xs sm:text-sm font-semibold uppercase tracking-[0.14em] text-slate-500">
+                AI Engineer
+              </p>
             </div>
 
-            <p ref={roleRef} className="mt-1 text-xs sm:text-sm font-medium uppercase tracking-[0.14em] text-slate-500">
-              AI Engineer
-            </p>
-
-            <h1 ref={headlineRef} className="mt-3 heading-hero text-gray-950">
-              {headlineTokens.map((token, idx) => {
-                if (/^\s+$/.test(token)) return <span key={idx}>{token}</span>;
-                const clean = token.replace(/[.,']/g, "");
-                const accent = clean === "Intelligent" || clean === "Next";
-                return (
-                  <span
-                    key={idx}
-                    className="inline-block overflow-hidden align-bottom pb-[0.06em] -mb-[0.06em]"
-                  >
-                    <span
-                      data-hero-word
-                      className={`inline-block ${
-                        accent
-                          ? "bg-gradient-to-r from-blue-600 to-violet-600 bg-clip-text text-transparent"
-                          : ""
-                      }`}
-                    >
-                      {token}
-                    </span>
-                  </span>
-                );
-              })}
+            <h1 ref={headlineRef} className="mt-2.5 sm:mt-3 heading-hero text-gray-950">
+              <span className="block lg:whitespace-nowrap">{renderTokens(line1Tokens)}</span>
+              <span className="block lg:whitespace-nowrap">{renderTokens(line2Tokens)}</span>
             </h1>
 
             <p
               ref={bioRef}
-              className="mt-5 text-base sm:text-lg text-slate-600 leading-relaxed max-w-xl mx-auto lg:mx-0"
+              className="mt-3.5 sm:mt-4 text-sm sm:text-base lg:text-[17px] text-slate-600 leading-relaxed max-w-xl mx-auto lg:mx-0"
             >
               {shortIntro}
             </p>
@@ -331,10 +328,10 @@ export function HeroSection({ profile, config = {} }: HeroSectionProps) {
             {/* Primary Actions */}
             <div
               ref={ctasRef}
-              className="mt-5 sm:mt-8 flex flex-wrap items-center gap-2.5 sm:gap-3 justify-center lg:justify-start"
+              className="mt-5 sm:mt-6 flex flex-wrap items-center gap-2.5 sm:gap-3 justify-center lg:justify-start"
             >
               <div data-hero-cta>
-                <MagneticButton href={ctaPrimaryLink} className="btn-primary">
+                <MagneticButton href={ctaPrimaryLink} className="btn-primary py-2.5 px-5">
                   <Sparkles className="w-4 h-4" />
                   {ctaPrimary}
                 </MagneticButton>
@@ -346,7 +343,7 @@ export function HeroSection({ profile, config = {} }: HeroSectionProps) {
                   download="Raj_Antala_Resume.pdf"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="btn-secondary"
+                  className="btn-secondary py-2.5 px-5"
                 >
                   <Download className="w-4 h-4 text-blue-600" />
                   Download Resume
@@ -356,7 +353,7 @@ export function HeroSection({ profile, config = {} }: HeroSectionProps) {
               <div data-hero-cta>
                 <Link
                   href="/resume"
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-semibold text-slate-600 hover:text-blue-600 transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-600 hover:text-blue-600 transition-colors"
                 >
                   <FileText className="w-3.5 h-3.5" />
                   Preview CV
@@ -365,7 +362,7 @@ export function HeroSection({ profile, config = {} }: HeroSectionProps) {
 
               <div
                 data-hero-cta
-                className="flex items-center gap-1.5 border-t sm:border-t-0 sm:border-l border-gray-200 pt-3 sm:pt-0 sm:pl-3 w-full sm:w-auto justify-center"
+                className="flex items-center gap-1.5 border-t sm:border-t-0 sm:border-l border-gray-200 pt-2.5 sm:pt-0 sm:pl-3 w-full sm:w-auto justify-center"
               >
                 {profile.github_url && (
                   <a
@@ -404,7 +401,7 @@ export function HeroSection({ profile, config = {} }: HeroSectionProps) {
             {/* Scroll Cue */}
             <div
               ref={scrollHintRef}
-              className="mt-12 hidden sm:inline-flex items-center gap-2 text-slate-400 text-xs font-medium"
+              className="mt-6 sm:mt-8 hidden sm:inline-flex items-center gap-2 text-slate-400 text-xs font-medium"
             >
               <span className="scroll-indicator inline-flex">
                 <ArrowDown className="w-3.5 h-3.5" />
