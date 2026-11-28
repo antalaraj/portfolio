@@ -5,19 +5,16 @@ import { PdfDocumentViewer } from "@/components/public/PdfDocumentViewer";
 import Link from "next/link";
 import { ArrowLeft, Download, ExternalLink, FileText, Sparkles } from "lucide-react";
 import { resolveMediaUrl } from "@/lib/utils";
+import { FALLBACK_PROFILE, FALLBACK_NAV, FALLBACK_FOOTER } from "@/data/fallbackPortfolio";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export default async function ResumePage() {
   const [profile, navItems, footerSetting] = await Promise.all([
-    publicApi.getProfile().catch(() => ({
-      full_name: "Raj Antala",
-      headline: "AI Engineer | Data Science | Generative AI",
-      resume_file_url: "",
-    } as any)),
-    publicApi.getNavigation("header").catch(() => []),
-    publicApi.getFooter().catch(() => undefined),
+    publicApi.getProfile().catch(() => FALLBACK_PROFILE),
+    publicApi.getNavigation("header").catch(() => FALLBACK_NAV),
+    publicApi.getFooter().catch(() => FALLBACK_FOOTER),
   ]);
 
   const hasResume = Boolean(profile.resume_file_url && profile.resume_file_url.trim().length > 0);

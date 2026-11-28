@@ -1,42 +1,45 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Geist, Geist_Mono } from "next/font/google";
 import { AnalyticsTracker } from "@/components/public/AnalyticsTracker";
+import { SmoothScroll } from "@/components/ui/SmoothScroll";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
 export const metadata: Metadata = {
-  title: "Raj Antala | AI Engineer, Data Science & Generative AI",
-  description: "Personal portfolio of Raj Antala — AI Engineer specializing in Deep Learning, Generative AI, LLM systems, and Machine Learning engineering.",
-  keywords: ["Raj Antala", "AI Engineer", "Data Scientist", "Generative AI", "Machine Learning", "PyTorch", "Python", "RAG"],
+  title: "Raj Antala | AI Engineer, Generative AI & Machine Learning",
+  description:
+    "Personal portfolio of Raj Antala — AI Engineer specializing in Generative AI, Agentic AI, LLM systems, RAG pipelines, Computer Vision, and Machine Learning engineering.",
+  keywords: [
+    "Raj Antala",
+    "Antala Raj",
+    "AI Engineer",
+    "Generative AI",
+    "Agentic AI",
+    "Machine Learning",
+    "LangChain",
+    "LangGraph",
+    "RAG",
+    "Python",
+    "OpenSpectrum AI",
+    "AIDTM",
+  ],
   authors: [{ name: "Raj Antala" }],
-  icons: {
-    icon: "/favicon.ico",
+  icons: { icon: "/favicon.ico" },
+  openGraph: {
+    title: "Raj Antala | AI Engineer & Machine Learning Portfolio",
+    description:
+      "Building Intelligent Systems. Engineering What's Next. Generative AI, Agentic AI, and Machine Learning projects by Raj Antala.",
+    type: "website",
   },
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html
-      lang="en"
-      data-scroll-behavior="smooth"
-      suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-    >
-      <body suppressHydrationWarning className="min-h-screen bg-white text-gray-900 selection:bg-blue-100 selection:text-blue-900">
+    <html lang="en" suppressHydrationWarning className="antialiased">
+      <body
+        suppressHydrationWarning
+        className="min-h-screen bg-white text-gray-900 selection:bg-blue-100 selection:text-blue-900"
+      >
+        <SmoothScroll />
         <Suspense fallback={null}>
           <AnalyticsTracker />
         </Suspense>
@@ -45,4 +48,3 @@ export default function RootLayout({
     </html>
   );
 }
-

@@ -3,22 +3,27 @@ import { Navbar } from "@/components/public/Navbar";
 import { HeroSection } from "@/components/public/HeroSection";
 import { AboutSection } from "@/components/public/AboutSection";
 import { SkillsGrid } from "@/components/public/SkillsGrid";
-import { ProjectCard } from "@/components/public/ProjectCard";
+import { CinematicProjectShowcase } from "@/components/public/ProjectCard";
 import { ExperienceTimeline } from "@/components/public/ExperienceTimeline";
 import { EducationSection } from "@/components/public/EducationCard";
 import { CertificationSection } from "@/components/public/CertificationCard";
 import { TestimonialSection } from "@/components/public/TestimonialSection";
 import { ContactSection } from "@/components/public/ContactForm";
 import { Footer } from "@/components/public/Footer";
-import Link from "next/link";
-import { ArrowRight } from "lucide-react";
-
+import {
+  FALLBACK_PROFILE,
+  FALLBACK_PROJECTS,
+  FALLBACK_SKILLS,
+  FALLBACK_EXPERIENCE,
+  FALLBACK_EDUCATION,
+  FALLBACK_NAV,
+  FALLBACK_FOOTER,
+} from "@/data/fallbackPortfolio";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export default async function HomePage() {
-  // Gracefully fetch all dynamic data from Django backend
   const [
     profile,
     homePageData,
@@ -31,33 +36,18 @@ export default async function HomePage() {
     navigationItems,
     footerSetting,
   ] = await Promise.all([
-    publicApi.getProfile().catch(() => ({
-      id: "1",
-      full_name: "Raj Antala",
-      headline: "AI Engineer | Data Science | Generative AI",
-      bio: "Engineering intelligent, reliable AI architectures, multi-agent RAG pipelines, and scalable Machine Learning systems that bridge research and enterprise production.",
-      email: "contact@rajantala.com",
-      phone: "+91 98765 43210",
-      location: "India",
-      github_url: "https://github.com/rajantala",
-      linkedin_url: "https://linkedin.com/in/rajantala",
-      twitter_url: "",
-      availability_status: "Available for AI / ML Roles & Projects",
-      avatar_url: "",
-      resume_file_url: "/resume",
-    })),
+    publicApi.getProfile().catch(() => FALLBACK_PROFILE),
     publicApi.getPage("home").catch(() => null),
-    publicApi.getProjects({ featured: true }).catch(() => []),
-    publicApi.getSkills().catch(() => []),
-    publicApi.getExperience().catch(() => []),
-    publicApi.getEducation().catch(() => []),
+    publicApi.getProjects({ featured: true }).catch(() => FALLBACK_PROJECTS),
+    publicApi.getSkills().catch(() => FALLBACK_SKILLS),
+    publicApi.getExperience().catch(() => FALLBACK_EXPERIENCE),
+    publicApi.getEducation().catch(() => FALLBACK_EDUCATION),
     publicApi.getCertifications().catch(() => []),
     publicApi.getTestimonials().catch(() => []),
-    publicApi.getNavigation("header").catch(() => []),
-    publicApi.getFooter().catch(() => undefined),
+    publicApi.getNavigation("header").catch(() => FALLBACK_NAV),
+    publicApi.getFooter().catch(() => FALLBACK_FOOTER),
   ]);
 
-  // Section lookup map from dynamic builder
   const sections = homePageData?.sections || [];
   const getSection = (type: string) => sections.find((s) => s.section_type === type);
 
@@ -70,90 +60,85 @@ export default async function HomePage() {
   const testSection = getSection("testimonials");
   const contactSection = getSection("contact");
 
+  const resolvedProjects = projects.length > 0 ? projects : FALLBACK_PROJECTS;
+  const resolvedSkills = skills.length > 0 ? skills : FALLBACK_SKILLS;
+  const resolvedExperience = experience.length > 0 ? experience : FALLBACK_EXPERIENCE;
+  const resolvedEducation = education.length > 0 ? education : FALLBACK_EDUCATION;
+
   return (
     <div className="min-h-screen bg-white text-gray-900 flex flex-col">
       <Navbar items={navigationItems} resumeUrl="/resume" avatarUrl={profile.avatar_url} />
 
       <main className="flex-1">
-        {/* Hero Section */}
+        {/* Section 01: Cinematic Hero */}
         <HeroSection profile={profile} config={heroConfig} />
 
-        {/* About Section */}
+        {/* Section 02: About Me — Scroll Storytelling */}
         {getSection("about")?.is_active !== false && (
           <AboutSection profile={profile} section={getSection("about")} config={aboutConfig} />
         )}
 
-        {/* Skills Section */}
-        {skills.length > 0 && (
+        {/* Section 03: Cinematic Project Showcase */}
+        {resolvedProjects.length > 0 && (
+          <CinematicProjectShowcase
+            projects={resolvedProjects}
+            title={projectsSection?.title || "Featured Projects"}
+            subtitle={
+              projectsSection?.subtitle ||
+              "Selected AI, Machine Learning, Generative AI, and Computer Vision applications."
+            }
+          />
+        )}
+
+        {/* Section 04: Technical Skills */}
+        {resolvedSkills.length > 0 && (
           <SkillsGrid
-            categories={skills}
-            title={getSection("skills")?.title || "Technical Expertise"}
-            subtitle={getSection("skills")?.subtitle || "Core competencies across Machine Learning, Engineering, and Cloud."}
+            categories={resolvedSkills}
+            title={getSection("skills")?.title || "Technical Skills"}
+            subtitle={
+              getSection("skills")?.subtitle ||
+              "Core technologies across Programming, Artificial Intelligence, Frameworks, and Data Infrastructure."
+            }
           />
         )}
 
-        {/* Featured Projects Section */}
-        {projects.length > 0 && (
-          <section id="projects" className="py-14 md:py-28 bg-white border-b border-gray-100">
-            <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 sm:mb-12 gap-4">
-                <div>
-                  <span className="text-xs font-bold uppercase tracking-wider text-blue-600 mb-2 block">
-                    Portfolio
-                  </span>
-                  <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-gray-900">
-                    {projectsSection?.title || "Featured Projects"}
-                  </h2>
-                  <p className="mt-3 text-slate-600 text-sm sm:text-base leading-relaxed max-w-xl">
-                    {projectsSection?.subtitle || "Selected AI, Machine Learning, and Deep Learning Applications."}
-                  </p>
-                </div>
-                <Link
-                  href="/projects"
-                  className="inline-flex items-center text-sm font-semibold text-blue-600 hover:text-blue-700 transition-colors w-fit"
-                >
-                  View All Projects
-                  <ArrowRight className="w-4 h-4 ml-1" />
-                </Link>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
-                {projects.slice(0, 6).map((project) => (
-                  <ProjectCard key={project.id} project={project} />
-                ))}
-              </div>
-            </div>
-          </section>
-        )}
-
-        {/* Experience Section */}
-        {experience.length > 0 && (
+        {/* Section 05: Professional Experience */}
+        {resolvedExperience.length > 0 && (
           <ExperienceTimeline
-            items={experience}
-            title={experienceSection?.title || "Work Experience & Internships"}
-            subtitle={experienceSection?.subtitle || "Professional journey building scalable AI solutions."}
+            items={resolvedExperience}
+            title={experienceSection?.title || "Professional Experience"}
+            subtitle={
+              experienceSection?.subtitle ||
+              "Practical AI engineering experience building intelligent assistants, LLM workflows, and ERP capabilities."
+            }
           />
         )}
 
-        {/* Education Section */}
-        {education.length > 0 && (
+        {/* Section 06: Education */}
+        {resolvedEducation.length > 0 && (
           <EducationSection
-            items={education}
-            title={educationSection?.title || "Education & Academics"}
-            subtitle={educationSection?.subtitle || "Academic foundation in Computer Science and Artificial Intelligence."}
+            items={resolvedEducation}
+            title={educationSection?.title || "Education"}
+            subtitle={
+              educationSection?.subtitle ||
+              "Academic foundation in Computer Applications, Artificial Intelligence, and Data Science."
+            }
           />
         )}
 
-        {/* Certifications Section */}
+        {/* Optional CMS Certifications */}
         {certifications.length > 0 && (
           <CertificationSection
             items={certifications}
             title={certSection?.title || "Licenses & Certifications"}
-            subtitle={certSection?.subtitle || "Verified credentials and specialized industry certifications."}
+            subtitle={
+              certSection?.subtitle ||
+              "Verified credentials and specialized industry certifications."
+            }
           />
         )}
 
-        {/* Testimonials Section */}
+        {/* Optional CMS Testimonials */}
         {testimonials.length > 0 && (
           <TestimonialSection
             items={testimonials}
@@ -162,11 +147,17 @@ export default async function HomePage() {
           />
         )}
 
-        {/* Contact Section */}
+        {/* Section 07: Contact / Let's Connect */}
         <ContactSection
           profile={profile}
-          title={contactSection?.title || "Get in Touch"}
-          subtitle={contactSection?.subtitle || "Have an exciting AI project, research opportunity, or full-time position? Send a message."}
+          title={
+            contactSection?.title ||
+            "Have an Interesting Idea? Let's Build Something Intelligent."
+          }
+          subtitle={
+            contactSection?.subtitle ||
+            "Open to AI Engineering roles, Generative AI collaborations, and intelligent application projects."
+          }
           config={contactSection?.config_data}
         />
       </main>

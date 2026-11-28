@@ -1,199 +1,176 @@
-import {
-  Cpu,
-  Database,
-  Network,
-  ShieldCheck,
-  Code2,
-  Sparkles,
-  Terminal,
-  Activity,
-  Brain,
-  Server,
-  Layers,
-  Globe,
-  Bot,
-  Zap,
-  Boxes,
-  Workflow,
-  CheckCircle2,
-  FileCode,
-  LineChart,
-  LucideIcon,
-} from "lucide-react";
+"use client";
+
+import { Bot, Cpu, Server, LineChart, Brain, Workflow, CheckCircle2, GraduationCap, Zap, LucideIcon } from "lucide-react";
 import { Profile, PageSection } from "@/types";
+import { ScrollReveal } from "@/components/ui/ScrollReveal";
+import { TextReveal, ParallaxImage, StaggerReveal } from "@/components/motion/MotionPrimitives";
 
 const ICON_MAP: Record<string, LucideIcon> = {
-  Cpu,
-  Database,
-  Network,
-  ShieldCheck,
-  Code2,
-  Sparkles,
-  Terminal,
-  Activity,
-  Brain,
-  Server,
-  Layers,
-  Globe,
   Bot,
-  Zap,
-  Boxes,
+  Cpu,
+  Server,
+  LineChart,
+  Brain,
   Workflow,
   CheckCircle2,
-  FileCode,
-  LineChart,
+  GraduationCap,
+  Zap,
 };
 
-function getHighlightIcon(name?: string): LucideIcon {
-  if (!name) return Cpu;
-  return ICON_MAP[name] || Cpu;
+function getIcon(name?: string): LucideIcon {
+  if (!name) return Bot;
+  return ICON_MAP[name] || Bot;
+}
+
+interface StatItem {
+  value: string;
+  label: string;
+}
+
+interface HighlightItem {
+  icon?: string;
+  title: string;
+  desc: string;
 }
 
 interface AboutSectionProps {
   profile?: Profile;
   section?: PageSection;
-  config?: Record<string, any>;
+  config?: Record<string, unknown>;
 }
 
-export function AboutSection({ profile, section, config = {} }: AboutSectionProps) {
-  const badge = config.badge_text || section?.title || "About Me";
+const str = (val: unknown): string => (typeof val === "string" ? val : "");
+
+export function AboutSection({ section, config = {} }: AboutSectionProps) {
+  const badge = str(config.badge_text) || section?.title || "About Me";
   const headline =
-    config.headline ||
+    str(config.headline) ||
     section?.subtitle ||
     "Building practical, intelligent AI systems with modern LLMs, computer vision, and robust engineering.";
 
   const p1 =
-    config.bio_paragraph_1 ||
-    profile?.bio ||
-    "I am Antala Raj, a postgraduate student pursuing a PGDM in Artificial Intelligence and Data Science at Adani Institute of Digital Technology Management (AIDTM), with a Bachelor of Computer Applications (BCA) from LJ University, Ahmedabad. I bridge mathematical foundations with production reality, building machine learning architectures that solve authentic industry challenges.";
+    str(config.bio_paragraph_1) ||
+    "I am Raj Antala, a postgraduate student pursuing a PGDM in Artificial Intelligence and Data Science at Adani Institute of Digital Technology Management (AIDTM), having completed my Bachelor of Computer Applications (BCA) from LJ University, Ahmedabad.";
 
   const p2 =
-    config.bio_paragraph_2 ||
-    "During my AI Engineer internship at OpenSpectrum AI Private Limited, I contributed to Luma Assistant, Google Gemini API integration, AI-powered ERP capabilities, AWS SES integration, and smart glasses functionality. From developing wound image segmentation prototypes (AuraMed-AI) using ConvNeXt and OpenCV to RAG-powered meeting intelligence and grant proposal drafting, I focus on reproducible evaluations, agentic workflows, and reliable deployment.";
+    str(config.bio_paragraph_2) ||
+    "During my AI Engineer internship at OpenSpectrum AI Private Limited, I contributed to Luma Assistant, Google Gemini API integration, AI-powered ERP capabilities, AWS SES integration, and smart glasses AI functionality. Across my projects, I focus on Generative AI, Agentic AI, computer vision, and reliable deployment.";
 
   const p3 =
-    config.bio_paragraph_3 ||
-    config.core_philosophy ||
-    "Learning through practical implementation, building useful AI applications, and continuously improving technical skills across Generative AI, Machine Learning, and scalable software systems.";
+    str(config.bio_paragraph_3) ||
+    str(config.core_philosophy) ||
+    "Focused on practical AI engineering, reproducible evaluation, and building intelligent systems that solve real-world problems.";
 
-  // Quick stats
-  const stats =
+  const stats: StatItem[] =
     Array.isArray(config.stats) && config.stats.length > 0
-      ? config.stats
+      ? (config.stats as StatItem[])
       : [
-          {
-            value: config.stat_1_value || "AI & ML",
-            label: config.stat_1_label || "AIDTM (PGDM) & BCA",
-          },
-          {
-            value: config.stat_2_value || "10+",
-            label: config.stat_2_label || "Shipped AI & CV Projects",
-          },
-          {
-            value: config.stat_3_value || "Industry Tested",
-            label: config.stat_3_label || "OpenSpectrum AI Intern",
-          },
+          { value: "AIDTM", label: "PGDM in AI & Data Science" },
+          { value: "LJ University", label: "Completed BCA" },
+          { value: "OpenSpectrum AI", label: "AI Engineer Intern" },
         ];
 
-  // Highlights cards
-  const rawHighlights =
+  const rawHighlights: HighlightItem[] =
     Array.isArray(config.highlights) && config.highlights.length > 0
-      ? config.highlights
+      ? (config.highlights as HighlightItem[])
       : [
           {
-            icon: config.card_1_icon || "Bot",
-            title: config.card_1_title || "Generative & Agentic AI",
-            desc:
-              config.card_1_desc ||
-              "Architecting autonomous workflows, contextual RAG, and multi-model integrations with LangChain, LangGraph, Google Gemini, and Groq.",
+            icon: "Bot",
+            title: "Generative & Agentic AI",
+            desc: "Architecting contextual RAG pipelines, multi-step LLM workflows, and tool-using agents with LangChain, LangGraph, Google Gemini, and Groq.",
           },
           {
-            icon: config.card_2_icon || "Cpu",
-            title: config.card_2_title || "Computer Vision & Medical AI",
-            desc:
-              config.card_2_desc ||
-              "Developing wound segmentation (AuraMed-AI) using LAB color-space, ConvNeXt transfer learning, OpenCV, PyTorch, and defect detection.",
+            icon: "Cpu",
+            title: "Computer Vision & Deep Learning",
+            desc: "Developing wound segmentation prototypes (AuraMed-AI) using LAB color-space K-Means, ConvNeXt transfer learning, OpenCV, and PyTorch.",
           },
           {
-            icon: config.card_3_icon || "Server",
-            title: config.card_3_title || "Full-Stack AI & Backend Systems",
-            desc:
-              config.card_3_desc ||
-              "Engineering robust REST APIs with FastAPI, Django, and Flask, paired with responsive cross-platform apps via React Native & Expo.",
+            icon: "Server",
+            title: "AI Backend & Applications",
+            desc: "Building reliable REST APIs with FastAPI, Django, and Flask alongside user-facing web and React Native applications.",
           },
           {
-            icon: config.card_4_icon || "LineChart",
-            title: config.card_4_title || "Data Science & Analytics",
-            desc:
-              config.card_4_desc ||
-              "Conducting rigorous exploratory data analysis, feature engineering, and statistical modeling with Pandas, NumPy, and Scikit-Learn.",
+            icon: "LineChart",
+            title: "Data Science & Analytics",
+            desc: "Applying exploratory data analysis, feature engineering, SQL querying, and statistical modeling with Pandas, NumPy, and Scikit-learn.",
           },
         ];
 
   return (
-    <section id="about" className="py-14 md:py-28 bg-slate-50 border-b border-gray-100">
+    <section id="about" className="py-20 md:py-32 bg-[#F5F5F7] border-b border-gray-200/70">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-          {/* Left Column: Bio & Narrative */}
-          <div className="lg:col-span-7">
-            <span className="text-xs font-bold uppercase tracking-wider text-blue-600 mb-2 block">
-              {badge}
-            </span>
-            <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-gray-900 leading-tight">
-              {headline}
-            </h2>
+        {/* Scroll-scrubbed Apple editorial statement */}
+        <div className="mb-14 md:mb-20 max-w-4xl">
+          <span className="label-eyebrow text-blue-600 block mb-4">{badge}</span>
+          <TextReveal
+            text={headline}
+            as="h2"
+            className="heading-editorial text-gray-950"
+            highlightWords={["intelligent", "AI", "LLMs", "computer", "vision", "engineering"]}
+            highlightClassName="text-blue-800"
+          />
+        </div>
 
-            <div className="mt-5 sm:mt-6 text-slate-600 space-y-3.5 sm:space-y-4 text-sm sm:text-base leading-relaxed">
-              {p1 && <p>{p1}</p>}
-              {p2 && <p>{p2}</p>}
-              {p3 && <p>{p3}</p>}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+          {/* Sticky left narrative column on desktop */}
+          <div className="lg:col-span-6 lg:sticky lg:top-28">
+            <div className="space-y-5 text-slate-600 text-base leading-relaxed">
+              <ScrollReveal direction="up" delay={0.04}>
+                <p className="text-[17px] text-gray-800 font-medium leading-relaxed">{p1}</p>
+              </ScrollReveal>
+              <ScrollReveal direction="up" delay={0.08}>
+                <p>{p2}</p>
+              </ScrollReveal>
+              <ScrollReveal direction="up" delay={0.12}>
+                <p>{p3}</p>
+              </ScrollReveal>
             </div>
 
-            {/* Quick Stat Highlights */}
+            {/* Verified milestone cards */}
             {stats.length > 0 && (
-              <div className="mt-6 sm:mt-8 grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 pt-5 sm:pt-6 border-t border-gray-200">
-                {stats.map((stat: any, idx: number) => (
+              <StaggerReveal className="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-8 border-t border-gray-200">
+                {stats.map((stat, idx) => (
                   <div
                     key={idx}
-                    className={`bg-white p-3.5 sm:p-4 rounded-lg border border-gray-200 shadow-2xs ${
-                      idx === 2 && stats.length === 3 ? "col-span-2 sm:col-span-1" : ""
-                    }`}
+                    data-stagger-item
+                    className="bg-white rounded-2xl border border-gray-200/80 p-4 shadow-2xs hover:border-blue-200 transition-colors"
                   >
-                    <div
-                      className={`text-2xl font-bold ${
-                        idx === 1
-                          ? "text-blue-600"
-                          : idx === 2
-                          ? "text-emerald-600"
-                          : "text-gray-900"
-                      }`}
-                    >
+                    <div className="text-sm sm:text-base font-bold text-gray-900 tracking-tight">
                       {stat.value}
                     </div>
-                    <div className="text-xs text-slate-500 mt-1">{stat.label}</div>
+                    <div className="text-xs text-slate-500 mt-1 leading-snug">{stat.label}</div>
                   </div>
                 ))}
-              </div>
+              </StaggerReveal>
             )}
           </div>
 
-          {/* Right Column: Key Focus Areas Grid */}
-          <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4">
-            {rawHighlights.map((item: any, idx: number) => {
-              const Icon = getHighlightIcon(item.icon);
-              return (
-                <div
-                  key={idx}
-                  className="bg-white p-5 rounded-lg border border-gray-200 shadow-2xs hover:border-blue-200 hover:shadow-xs transition-all"
-                >
-                  <div className="w-9 h-9 rounded-md bg-blue-50 text-blue-600 flex items-center justify-center mb-3">
-                    <Icon className="w-5 h-5" />
-                  </div>
-                  <h3 className="text-base font-semibold text-gray-900">{item.title}</h3>
-                  <p className="mt-1.5 text-xs text-slate-600 leading-relaxed">{item.desc}</p>
-                </div>
-              );
-            })}
+          {/* Right: Focus Cards with subtle desktop parallax */}
+          <div className="lg:col-span-6">
+            <ParallaxImage speed={-28}>
+              <StaggerReveal className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4">
+                {rawHighlights.map((item, idx) => {
+                  const Icon = getIcon(item.icon);
+                  return (
+                    <div
+                      key={idx}
+                      data-stagger-item
+                      className="bg-white p-6 rounded-2xl border border-gray-200/80 shadow-2xs hover:border-blue-200 hover:shadow-md transition-all duration-300 group hover-lift"
+                    >
+                      <div className="flex items-start gap-4">
+                        <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 group-hover:bg-blue-600 group-hover:text-white transition-colors duration-300">
+                          <Icon className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <h3 className="text-base font-bold text-gray-900">{item.title}</h3>
+                          <p className="mt-1.5 text-sm text-slate-600 leading-relaxed">{item.desc}</p>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </StaggerReveal>
+            </ParallaxImage>
           </div>
         </div>
       </div>

@@ -9,28 +9,25 @@ interface FooterProps {
   profile?: Profile;
 }
 
-export function Footer({ setting, navItems = [], profile }: FooterProps) {
+export function Footer({ setting, profile }: FooterProps) {
   if (setting && setting.is_visible === false) return null;
 
   const currentYear = new Date().getFullYear();
   const fullName = profile?.full_name || "Raj Antala";
   const initials = fullName
-    ? fullName
-        .split(" ")
-        .filter(Boolean)
-        .map((n) => n[0])
-        .join("")
-        .toUpperCase()
-        .slice(0, 2)
-    : "RA";
+    .split(" ")
+    .filter(Boolean)
+    .map((n) => n[0])
+    .join("")
+    .toUpperCase()
+    .slice(0, 2);
 
   const description =
     setting?.description ||
-    profile?.bio ||
-    "Raj Antala — AI Engineer, Data Scientist, and Generative AI enthusiast dedicated to building intelligent, reliable, and scalable software systems.";
-  const copyright = setting?.copyright_text || `© ${currentYear} ${fullName}. All rights reserved.`;
+    "Raj Antala — AI Engineer focused on Generative AI, Agentic AI, Machine Learning and intelligent system development.";
+  const copyright =
+    setting?.copyright_text || `© ${currentYear} ${fullName}. All rights reserved.`;
 
-  // Resolved single-source-of-truth from Profile Management
   const githubUrl =
     profile?.github_url ||
     setting?.github_url ||
@@ -51,73 +48,44 @@ export function Footer({ setting, navItems = [], profile }: FooterProps) {
 
   const emailHref = rawEmail ? `mailto:${rawEmail.replace(/^mailto:/, "")}` : "";
 
+  const footerNav = [
+    { label: "About", href: "/#about" },
+    { label: "Skills", href: "/#skills" },
+    { label: "Projects", href: "/#projects" },
+    { label: "Experience", href: "/#experience" },
+    { label: "Education", href: "/#education" },
+    { label: "Contact", href: "/#contact" },
+    { label: "Resume", href: "/resume" },
+    { label: "All Projects", href: "/projects" },
+  ];
+
   return (
-    <footer className="bg-white border-t border-gray-200 py-8 md:py-16">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
-          {/* Brand & Summary */}
-          <div className="md:col-span-6">
-            <Link href="/" className="inline-flex items-center gap-2 group">
-              <div className="w-7 h-7 rounded-md bg-blue-600 text-white font-bold flex items-center justify-center text-xs">
+    <footer className="bg-white border-t border-gray-100">
+      {/* Main footer content */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14 md:py-16">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 items-start">
+
+          {/* Brand column */}
+          <div className="md:col-span-5">
+            <Link href="/" className="inline-flex items-center gap-3 group mb-5">
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-violet-600 text-white font-bold flex items-center justify-center text-sm shadow-sm group-hover:scale-105 transition-transform">
                 {initials}
               </div>
-              <span className="font-bold text-gray-900 tracking-tight text-base">
+              <span className="font-bold text-gray-900 tracking-tight text-base group-hover:text-blue-600 transition-colors">
                 {fullName}
               </span>
             </Link>
-            <p className="mt-3 text-xs text-slate-500 max-w-sm leading-relaxed">
-              {description}
-            </p>
-          </div>
+            <p className="text-sm text-slate-500 max-w-xs leading-relaxed">{description}</p>
 
-          {/* Quick Links */}
-          <div className="md:col-span-3">
-            <div className="text-xs font-semibold uppercase tracking-wider text-gray-900 mb-3">
-              Navigation
-            </div>
-            <ul className="space-y-2 text-xs">
-              <li>
-                <Link href="/#about" className="text-slate-500 hover:text-blue-600 transition-colors">
-                  About Me
-                </Link>
-              </li>
-              <li>
-                <Link href="/#skills" className="text-slate-500 hover:text-blue-600 transition-colors">
-                  Skills & Tech
-                </Link>
-              </li>
-              <li>
-                <Link href="/#projects" className="text-slate-500 hover:text-blue-600 transition-colors">
-                  Projects
-                </Link>
-              </li>
-              <li>
-                <Link href="/#experience" className="text-slate-500 hover:text-blue-600 transition-colors">
-                  Experience
-                </Link>
-              </li>
-              <li>
-                <Link href="/resume" className="text-slate-500 hover:text-blue-600 transition-colors">
-                  Resume PDF
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          {/* Socials & Admin Link */}
-          <div className="md:col-span-3">
-            <div className="text-xs font-semibold uppercase tracking-wider text-gray-900 mb-3">
-              Connect
-            </div>
-            <div className="flex items-center gap-2">
+            {/* Social links */}
+            <div className="flex items-center gap-2 mt-6">
               {githubUrl && (
                 <a
                   href={githubUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="p-2 rounded-md bg-slate-50 text-slate-600 hover:text-gray-900 hover:bg-slate-100 border border-gray-200 transition-colors"
+                  className="p-2.5 rounded-xl bg-gray-50 text-slate-600 hover:text-gray-900 hover:bg-gray-100 border border-gray-200 transition-all hover:scale-105"
                   aria-label="GitHub Profile"
-                  title={`GitHub: ${githubUrl}`}
                 >
                   <GithubIcon className="w-4 h-4" />
                 </a>
@@ -127,9 +95,8 @@ export function Footer({ setting, navItems = [], profile }: FooterProps) {
                   href={linkedinUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="p-2 rounded-md bg-slate-50 text-slate-600 hover:text-blue-600 hover:bg-slate-100 border border-gray-200 transition-colors"
+                  className="p-2.5 rounded-xl bg-blue-50 text-blue-600 hover:text-blue-700 hover:bg-blue-100 border border-blue-100 transition-all hover:scale-105"
                   aria-label="LinkedIn Profile"
-                  title={`LinkedIn: ${linkedinUrl}`}
                 >
                   <LinkedinIcon className="w-4 h-4" />
                 </a>
@@ -137,32 +104,65 @@ export function Footer({ setting, navItems = [], profile }: FooterProps) {
               {emailHref && (
                 <a
                   href={emailHref}
-                  className="p-2 rounded-md bg-slate-50 text-slate-600 hover:text-emerald-600 hover:bg-slate-100 border border-gray-200 transition-colors"
+                  className="p-2.5 rounded-xl bg-gray-50 text-slate-600 hover:text-emerald-600 hover:bg-emerald-50 border border-gray-200 transition-all hover:scale-105"
                   aria-label="Contact Email"
-                  title={`Email: ${rawEmail}`}
                 >
                   <Mail className="w-4 h-4" />
                 </a>
               )}
             </div>
+          </div>
 
-            <div className="mt-6">
-              <Link
-                href="/admin"
-                className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-400 hover:text-blue-600 transition-colors"
-              >
-                <Shield className="w-3.5 h-3.5" />
-                CMS Admin Panel
-              </Link>
-            </div>
+          {/* Navigation */}
+          <div className="md:col-span-3">
+            <div className="text-xs font-bold uppercase tracking-widest text-gray-900 mb-5">Navigation</div>
+            <ul className="space-y-3">
+              {footerNav.slice(0, 5).map((item) => (
+                <li key={item.label}>
+                  <Link
+                    href={item.href}
+                    className="text-sm text-slate-500 hover:text-blue-600 transition-colors inline-flex items-center gap-1 group"
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="md:col-span-4">
+            <div className="text-xs font-bold uppercase tracking-widest text-gray-900 mb-5">More</div>
+            <ul className="space-y-3">
+              {footerNav.slice(5).map((item) => (
+                <li key={item.label}>
+                  <Link
+                    href={item.href}
+                    className="text-sm text-slate-500 hover:text-blue-600 transition-colors"
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+              <li>
+                <Link
+                  href="/admin"
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-blue-600 transition-colors"
+                >
+                  <Shield className="w-3 h-3" />
+                  CMS Admin
+                </Link>
+              </li>
+            </ul>
           </div>
         </div>
+      </div>
 
-        {/* Bottom Copyright */}
-        <div className="mt-12 pt-6 border-t border-gray-100 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400 gap-2">
-          <div>{copyright}</div>
-          <div className="flex items-center gap-4">
-            <span>Built with Next.js, Django & Neon PostgreSQL</span>
+      {/* Bottom bar */}
+      <div className="border-t border-gray-100">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="text-xs text-slate-600">{copyright}</div>
+          <div className="text-xs text-slate-600">
+            Built with Next.js, Django &amp; Neon PostgreSQL
           </div>
         </div>
       </div>
