@@ -63,11 +63,11 @@ export function SkillsGrid({
     selectedSlug === "all" ? categories : categories.filter((c) => c.slug === selectedSlug);
 
   return (
-    <section id="skills" className="py-20 md:py-32 bg-white border-b border-gray-100">
+    <section id="skills" className="py-20 md:py-28 bg-white border-b border-gray-100 scroll-mt-20">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <ScrollReveal direction="up" className="max-w-2xl mb-10">
-          <span className="label-eyebrow text-blue-600 block mb-3">Technology Ecosystem</span>
+          <span className="eyebrow-pill">Technology Ecosystem</span>
           <h2 className="heading-section text-gray-950">{title}</h2>
           <p className="mt-4 text-slate-600 text-base leading-relaxed">{subtitle}</p>
         </ScrollReveal>
@@ -118,10 +118,10 @@ export function SkillsGrid({
                 data-stagger-item
                 onMouseEnter={() => setHoveredCategory(category.id)}
                 onMouseLeave={() => setHoveredCategory(null)}
-                className={`bg-[#FAFAFB] rounded-2xl border p-6 transition-all duration-300 hover-lift ${
+                className={`bg-[#FAFAFB] rounded-2xl double-bezel p-6 transition-all duration-300 hover-lift ${
                   hoveredCategory === category.id
                     ? "border-blue-300 bg-white shadow-md"
-                    : "border-gray-200/80"
+                    : ""
                 } ${isDimmed ? "opacity-75" : "opacity-100"}`}
               >
                 <div className="flex items-center justify-between pb-4 mb-4 border-b border-gray-200/70">

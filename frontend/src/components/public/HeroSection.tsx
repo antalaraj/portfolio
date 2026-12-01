@@ -232,7 +232,8 @@ export function HeroSection({ profile, config = {} }: HeroSectionProps) {
       id="hero"
       className="relative min-h-[100svh] flex flex-col justify-center pt-20 pb-8 sm:pt-24 sm:pb-10 bg-white border-b border-gray-100 overflow-hidden"
     >
-      {/* Restrained Apple-like ambient lighting */}
+      {/* Subtle architectural dot grid + restrained Apple-like ambient lighting */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 hero-dot-grid" />
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0"
@@ -255,7 +256,7 @@ export function HeroSection({ profile, config = {} }: HeroSectionProps) {
               ref={imageInnerRef}
               className="relative group w-full max-w-[168px] sm:max-w-[240px] lg:max-w-[310px] xl:max-w-[355px] transition-transform duration-300 ease-out will-change-transform"
             >
-              <div className="relative w-full aspect-[4/5] rounded-3xl bg-[#F5F5F7] border border-gray-200/90 p-2 sm:p-2.5 shadow-[0_24px_60px_-20px_rgba(15,23,42,0.14)]">
+              <div className="relative w-full aspect-[4/5] rounded-3xl bg-[#F5F5F7] double-bezel p-2 sm:p-2.5 shadow-[0_24px_60px_-20px_rgba(15,23,42,0.14)]">
                 <div className="w-full h-full rounded-2xl overflow-hidden bg-slate-100 relative">
                   {profile.avatar_url ? (
                     <Image

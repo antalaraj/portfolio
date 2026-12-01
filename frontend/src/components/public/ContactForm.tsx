@@ -9,7 +9,7 @@ import {
   AlertCircle,
   Loader2,
   Download,
-  ExternalLink,
+  ArrowUpRight,
 } from "lucide-react";
 import { Profile } from "@/types";
 import { publicApi } from "@/services/publicApi";
@@ -117,10 +117,10 @@ export function ContactSection({
   ];
 
   return (
-    <section id="contact" className="py-20 md:py-32 bg-[#F5F5F7] border-b border-gray-200/70">
+    <section id="contact" className="py-20 md:py-28 bg-[#F5F5F7] border-b border-gray-200/70 scroll-mt-20">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="max-w-3xl mb-14">
-          <span className="label-eyebrow text-blue-600 block mb-3">Let&apos;s Connect</span>
+          <span className="eyebrow-pill">Let&apos;s Connect</span>
           <SplitTextReveal
             text={title}
             className="heading-section text-gray-950"
@@ -144,7 +144,7 @@ export function ContactSection({
                     download={link.download}
                     target={link.external ? "_blank" : undefined}
                     rel={link.external ? "noopener noreferrer" : undefined}
-                    className="flex items-center gap-4 p-4 bg-white rounded-2xl border border-gray-200/90 shadow-2xs hover:border-blue-200 hover:shadow-md transition-all duration-300 group hover-lift"
+                    className="flex items-center gap-4 p-4 bg-white rounded-2xl double-bezel hover:border-blue-200 transition-all duration-300 group hover-lift"
                   >
                     <div
                       className={`w-10 h-10 rounded-xl ${link.color} flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform`}
@@ -152,14 +152,14 @@ export function ContactSection({
                       <Icon className="w-4 h-4" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                      <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                         {link.label}
                       </div>
-                      <div className="text-sm font-semibold text-gray-900 truncate">
+                      <div className="text-sm font-semibold text-gray-900 truncate group-hover:text-blue-700 transition-colors">
                         {link.value}
                       </div>
                     </div>
-                    <ExternalLink className="w-4 h-4 text-slate-300 group-hover:text-blue-500 transition-colors shrink-0" />
+                    <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-blue-600 transition-all duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 shrink-0" />
                   </a>
                 </ScrollReveal>
               );
@@ -167,12 +167,12 @@ export function ContactSection({
 
             {profile.location && (
               <ScrollReveal direction="up" delay={0.22}>
-                <div className="flex items-center gap-4 p-4 bg-white rounded-2xl border border-gray-200/90 shadow-2xs">
+                <div className="flex items-center gap-4 p-4 bg-white rounded-2xl double-bezel">
                   <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
                     <MapPin className="w-4 h-4" />
                   </div>
                   <div>
-                    <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                    <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                       Location
                     </div>
                     <div className="text-sm font-semibold text-gray-900">{profile.location}</div>
@@ -185,7 +185,7 @@ export function ContactSection({
           {/* Right: Contact Form */}
           <div className="lg:col-span-7">
             <ScrollReveal direction="up" delay={0.08}>
-              <div className="bg-white rounded-2xl border border-gray-200/90 shadow-2xs p-6 sm:p-8">
+              <div className="bg-white rounded-2xl double-bezel p-6 sm:p-8">
                 {success && (
                   <div className="mb-6 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm flex items-start gap-3">
                     <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />

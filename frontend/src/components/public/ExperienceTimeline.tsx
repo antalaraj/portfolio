@@ -92,10 +92,10 @@ export function ExperienceTimeline({
   }, [items.length]);
 
   return (
-    <section id="experience" className="py-20 md:py-32 bg-[#F5F5F7] border-b border-gray-200/70">
+    <section id="experience" className="py-20 md:py-28 bg-[#F5F5F7] border-b border-gray-200/70 scroll-mt-20">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <ScrollReveal direction="up" className="max-w-2xl mb-14">
-          <span className="label-eyebrow text-blue-600 block mb-3">Career Timeline</span>
+          <span className="eyebrow-pill">Career Timeline</span>
           <h2 className="heading-section text-gray-950">{title}</h2>
           <p className="mt-4 text-slate-600 text-base leading-relaxed">{subtitle}</p>
         </ScrollReveal>
@@ -125,7 +125,7 @@ export function ExperienceTimeline({
                       <Briefcase className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-600" />
                     </div>
 
-                    <div className="bg-white rounded-2xl border border-gray-200/90 p-6 sm:p-8 shadow-2xs hover:border-blue-200 hover:shadow-md transition-all duration-300">
+                    <div className="bg-white rounded-2xl double-bezel p-6 sm:p-8 hover:border-blue-200 hover:shadow-md transition-all duration-300">
                       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 pb-4 border-b border-gray-100">
                         <div>
                           <h3 className="text-lg sm:text-xl font-bold text-gray-950 leading-tight">

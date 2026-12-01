@@ -5,14 +5,14 @@ import Link from "next/link";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
-  ExternalLink,
   ArrowRight,
+  ArrowUpRight,
   ChevronLeft,
   ChevronRight,
   Layers,
   CheckCircle2,
   Cpu,
-  ImageOff,
+  Workflow,
 } from "lucide-react";
 import { GithubIcon } from "@/components/ui/Icons";
 import { Project } from "@/types";
@@ -29,13 +29,17 @@ interface ProjectShowcaseProps {
   subtitle?: string;
 }
 
-const VERIFIED_PROBLEM_MAP: Record<string, { problem: string; contribution: string; accent: string }> = {
+const VERIFIED_PROBLEM_MAP: Record<
+  string,
+  { problem: string; contribution: string; accent: string; stripe: string }
+> = {
   "auramed-ai": {
     problem:
       "Manual wound assessment relies on subjective visual inspection, making consistent area tracking and healing evaluation difficult across visits.",
     contribution:
       "Built the end-to-end prototype pipeline: OpenCV + LAB K-Means wound segmentation, ConvNeXt-Tiny PyTorch classification with Grad-CAM, FastAPI inference service, and React Native / Expo mobile UI.",
     accent: "rgba(59, 130, 246, 0.16)",
+    stripe: "#3B82F6",
   },
   "ai-grant-writer-assistant": {
     problem:
@@ -43,6 +47,7 @@ const VERIFIED_PROBLEM_MAP: Record<string, { problem: string; contribution: stri
     contribution:
       "Engineered the Flask backend and multi-model Generative AI workflow integrating Groq and Google Gemini APIs with fallback handling and structured proposal generation.",
     accent: "rgba(124, 58, 237, 0.16)",
+    stripe: "#7C3AED",
   },
   "board-meeting-decisions-tracker": {
     problem:
@@ -50,6 +55,7 @@ const VERIFIED_PROBLEM_MAP: Record<string, { problem: string; contribution: stri
     contribution:
       "Developed the RAG document-intelligence pipeline using ChromaDB vector retrieval, Google Gemini API synthesis, and an interactive Streamlit interface.",
     accent: "rgba(14, 165, 233, 0.16)",
+    stripe: "#0EA5E9",
   },
   "ai-fitness-planner": {
     problem:
@@ -57,6 +63,7 @@ const VERIFIED_PROBLEM_MAP: Record<string, { problem: string; contribution: stri
     contribution:
       "Built the Flask + JavaScript web application powered by Groq API for personalized workout and nutrition structuring with automated PDF report export.",
     accent: "rgba(16, 185, 129, 0.15)",
+    stripe: "#10B981",
   },
   grambazaar: {
     problem:
@@ -64,6 +71,7 @@ const VERIFIED_PROBLEM_MAP: Record<string, { problem: string; contribution: stri
     contribution:
       "Architected the Django & Django REST Framework marketplace backend, product/order workflows, responsive Bootstrap storefront, and ML/NLP support components.",
     accent: "rgba(245, 158, 11, 0.14)",
+    stripe: "#F59E0B",
   },
   "road-surface-damage-detection": {
     problem:
@@ -71,6 +79,7 @@ const VERIFIED_PROBLEM_MAP: Record<string, { problem: string; contribution: stri
     contribution:
       "Implemented OpenCV preprocessing, Local Binary Pattern texture feature extraction, Random Forest classification with scikit-learn, and an interactive Streamlit analysis dashboard.",
     accent: "rgba(99, 102, 241, 0.16)",
+    stripe: "#6366F1",
   },
 };
 
@@ -131,27 +140,35 @@ function parseProjectDetails(project: Project) {
         ? `Implemented using ${techNotes.slice(0, 4).join(", ")}.`
         : project.short_description),
     accent: verified?.accent || "rgba(59, 130, 246, 0.16)",
+    stripe: verified?.stripe || "#3B82F6",
   };
 }
 
 /**
  * Architectural preview frame when an actual application screenshot has not been uploaded.
- * Never fabricates fake dashboards or stock photos; clearly identifies missing screenshot assets.
+ * Highlights system architecture modules and tech stack clearly without implying a UI screenshot.
  */
 function ProjectVisualStage({
   project,
   features,
   imageScale = 1,
+  stripe = "#3B82F6",
 }: {
   project: Project;
   features: string[];
   imageScale?: number;
+  stripe?: string;
 }) {
   const hasRealImage = isRealImageUrl(project.thumbnail_url);
 
   if (hasRealImage) {
     return (
-      <div className="relative aspect-[16/10] w-full rounded-2xl overflow-hidden border border-white/12 bg-zinc-900 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.8)]">
+      <div className="relative aspect-[16/10] w-full rounded-2xl overflow-hidden double-bezel-dark bg-zinc-900">
+        <div
+          aria-hidden="true"
+          className="absolute top-0 left-0 right-0 h-[3px] z-20"
+          style={{ backgroundColor: stripe }}
+        />
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={project.thumbnail_url}
@@ -167,9 +184,16 @@ function ProjectVisualStage({
 
   return (
     <div
-      className="relative aspect-[16/10] w-full rounded-2xl overflow-hidden border border-white/12 bg-gradient-to-br from-zinc-900 via-zinc-900 to-zinc-950 p-6 sm:p-8 flex flex-col justify-between shadow-[0_30px_80px_-20px_rgba(0,0,0,0.85)] transition-transform duration-500 ease-out"
+      className="relative aspect-[16/10] w-full rounded-2xl overflow-hidden double-bezel-dark bg-gradient-to-br from-zinc-900 via-zinc-900 to-zinc-950 p-6 sm:p-8 flex flex-col justify-between transition-transform duration-500 ease-out"
       style={{ transform: `scale(${imageScale})` }}
     >
+      {/* Top domain accent bar */}
+      <div
+        aria-hidden="true"
+        className="absolute top-0 left-0 right-0 h-[3px] z-20"
+        style={{ backgroundColor: stripe }}
+      />
+
       {/* Subtle blueprint grid */}
       <div
         aria-hidden="true"
@@ -182,18 +206,18 @@ function ProjectVisualStage({
       />
 
       {/* Top bar */}
-      <div className="relative z-10 flex items-center justify-between gap-3">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/8 border border-white/10 text-[11px] font-medium text-zinc-300">
-          <Cpu className="w-3.5 h-3.5 text-blue-400" />
+      <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
+        <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full bg-white/8 border border-white/10 text-[10px] sm:text-[11px] font-medium text-zinc-200 whitespace-nowrap">
+          <Cpu className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-blue-400 shrink-0" />
           <span>System Architecture</span>
         </div>
-        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-zinc-800/90 border border-white/10 text-[10px] font-medium text-zinc-400">
-          <ImageOff className="w-3 h-3 text-zinc-400" />
-          <span>Screenshot pending upload</span>
+        <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full bg-white/[0.04] border border-white/10 text-[10px] font-medium text-zinc-400 whitespace-nowrap">
+          <Workflow className="w-3 h-3 text-zinc-400 shrink-0" />
+          <span>Technical Blueprint</span>
         </div>
       </div>
 
-      {/* Center product title & verified module nodes */}
+      {/* Center product title & key capability nodes */}
       <div className="relative z-10 my-auto py-4">
         <div className="text-xs font-mono uppercase tracking-widest text-blue-400 mb-2">
           {project.slug}
@@ -206,7 +230,7 @@ function ProjectVisualStage({
             {features.slice(0, 4).map((feat, i) => (
               <div
                 key={i}
-                className="flex items-start gap-2 rounded-xl bg-white/[0.04] border border-white/8 px-3 py-2 text-xs text-zinc-300"
+                className="flex items-start gap-2 rounded-xl bg-white/[0.045] border border-white/10 px-3 py-2 text-xs text-zinc-300"
               >
                 <CheckCircle2 className="w-3.5 h-3.5 text-blue-400 shrink-0 mt-0.5" />
                 <span className="line-clamp-2 leading-snug">{feat}</span>
@@ -216,7 +240,7 @@ function ProjectVisualStage({
         )}
       </div>
 
-      {/* Bottom verified stack bar */}
+      {/* Bottom stack bar */}
       <div className="relative z-10 flex flex-wrap items-center gap-1.5 pt-4 border-t border-white/10">
         <Layers className="w-3.5 h-3.5 text-zinc-500 mr-1" />
         {project.technologies?.slice(0, 5).map((tech) => (
@@ -327,7 +351,7 @@ export function CinematicProjectShowcase({ projects, title, subtitle }: ProjectS
       <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-6 lg:pt-20 lg:pb-3">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <ScrollReveal direction="up">
-            <span className="label-eyebrow text-blue-400 block mb-2">Featured Engineering</span>
+            <span className="eyebrow-pill-dark">Featured Engineering</span>
             <h2 className="heading-section text-white">{title || "Featured Projects"}</h2>
             <p className="mt-2.5 text-zinc-400 text-sm sm:text-base leading-relaxed max-w-xl">
               {subtitle ||
@@ -338,10 +362,10 @@ export function CinematicProjectShowcase({ projects, title, subtitle }: ProjectS
           <ScrollReveal direction="up" delay={0.08}>
             <Link
               href="/projects"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-white/15 bg-white/5 text-xs font-semibold text-white hover:bg-white/10 transition-colors whitespace-nowrap"
+              className="group inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-white/15 bg-white/5 text-xs font-semibold text-white hover:bg-white/10 transition-colors whitespace-nowrap"
             >
               {projects.length > 6 ? `View All ${projects.length} Projects` : "View All Projects"}
-              <ArrowRight className="w-3.5 h-3.5" />
+              <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </Link>
           </ScrollReveal>
         </div>
@@ -412,6 +436,7 @@ export function CinematicProjectShowcase({ projects, title, subtitle }: ProjectS
                 project={active}
                 features={activeDetails.features}
                 imageScale={scrollScale}
+                stripe={activeDetails.stripe}
               />
             </div>
 
@@ -437,14 +462,14 @@ export function CinematicProjectShowcase({ projects, title, subtitle }: ProjectS
 
               {/* Problem & Contribution */}
               <div className="grid grid-cols-1 gap-2">
-                <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3">
+                <div className="rounded-xl bg-white/[0.04] border border-white/12 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] p-3">
                   <div className="text-[10px] font-bold uppercase tracking-widest text-zinc-400 mb-0.5">
                     Problem Solved
                   </div>
                   <p className="text-xs text-zinc-200 leading-relaxed">{activeDetails.problem}</p>
                 </div>
 
-                <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3">
+                <div className="rounded-xl bg-white/[0.04] border border-white/12 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] p-3">
                   <div className="text-[10px] font-bold uppercase tracking-widest text-zinc-400 mb-0.5">
                     My Contribution
                   </div>
@@ -473,10 +498,10 @@ export function CinematicProjectShowcase({ projects, title, subtitle }: ProjectS
                     href={active.live_demo_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-blue-600 text-white text-xs font-semibold hover:bg-blue-500 transition-colors shadow-sm"
+                    className="group inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-blue-600 text-white text-xs font-semibold hover:bg-blue-500 transition-colors shadow-sm"
                   >
-                    <ExternalLink className="w-3.5 h-3.5" />
                     View Live Demo
+                    <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                   </MagneticButton>
                 )}
 
@@ -485,19 +510,20 @@ export function CinematicProjectShowcase({ projects, title, subtitle }: ProjectS
                     href={active.github_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-white/20 bg-white/5 text-white text-xs font-semibold hover:bg-white/12 transition-colors"
+                    className="group inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-white/20 bg-white/5 text-white text-xs font-semibold hover:bg-white/12 transition-colors"
                   >
                     <GithubIcon className="w-3.5 h-3.5" />
                     Explore GitHub
+                    <ArrowUpRight className="w-3 h-3 opacity-70 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                   </MagneticButton>
                 )}
 
                 <Link
                   href={`/projects/${active.slug}`}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-xs font-semibold text-zinc-300 hover:text-white hover:bg-white/8 transition-colors"
+                  className="group inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-xs font-semibold text-zinc-300 hover:text-white hover:bg-white/8 transition-colors"
                 >
                   View Project Details
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
                 </Link>
               </div>
             </div>
@@ -511,9 +537,18 @@ export function CinematicProjectShowcase({ projects, title, subtitle }: ProjectS
           const details = parseProjectDetails(project);
           return (
             <ScrollReveal key={project.id} direction="up" delay={0.04 * idx}>
-              <article className="rounded-2xl border border-white/12 bg-zinc-900/75 overflow-hidden shadow-xl">
+              <article className="relative rounded-2xl double-bezel-dark bg-zinc-900/75 overflow-hidden">
+                <div
+                  aria-hidden="true"
+                  className="h-[3px] w-full"
+                  style={{ backgroundColor: details.stripe }}
+                />
                 <div className="p-4 sm:p-6 pb-0">
-                  <ProjectVisualStage project={project} features={details.features} />
+                  <ProjectVisualStage
+                    project={project}
+                    features={details.features}
+                    stripe={details.stripe}
+                  />
                 </div>
 
                 <div className="p-5 sm:p-6 space-y-4">
@@ -566,10 +601,10 @@ export function CinematicProjectShowcase({ projects, title, subtitle }: ProjectS
                         href={project.live_demo_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-blue-600 text-white text-xs font-semibold hover:bg-blue-500 transition-colors"
+                        className="group inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-blue-600 text-white text-xs font-semibold hover:bg-blue-500 transition-colors"
                       >
-                        <ExternalLink className="w-3.5 h-3.5" />
                         Live Demo
+                        <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                       </a>
                     )}
                     {project.github_url && (
@@ -577,18 +612,19 @@ export function CinematicProjectShowcase({ projects, title, subtitle }: ProjectS
                         href={project.github_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-white/20 bg-white/5 text-white text-xs font-semibold hover:bg-white/10 transition-colors"
+                        className="group inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-white/20 bg-white/5 text-white text-xs font-semibold hover:bg-white/10 transition-colors"
                       >
                         <GithubIcon className="w-3.5 h-3.5" />
                         GitHub
+                        <ArrowUpRight className="w-3 h-3 opacity-70 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                       </a>
                     )}
                     <Link
                       href={`/projects/${project.slug}`}
-                      className="inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold text-blue-400 hover:text-blue-300 transition-colors ml-auto"
+                      className="group inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold text-blue-400 hover:text-blue-300 transition-colors ml-auto"
                     >
                       Details
-                      <ArrowRight className="w-3.5 h-3.5" />
+                      <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
                     </Link>
                   </div>
                 </div>
@@ -609,23 +645,39 @@ export function ProjectCard({ project }: { project: Project }) {
   const hasRealImage = isRealImageUrl(project.thumbnail_url);
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-2xs hover:shadow-md hover:border-gray-300 transition-all duration-300 flex flex-col hover-lift">
+    <div className="group/card relative bg-white rounded-2xl double-bezel overflow-hidden transition-all duration-300 flex flex-col hover-lift">
+      <div
+        aria-hidden="true"
+        className="h-[3px] w-full shrink-0"
+        style={{ backgroundColor: details.stripe }}
+      />
       <div className="relative aspect-video w-full bg-slate-900 overflow-hidden border-b border-gray-100">
         {hasRealImage ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={project.thumbnail_url}
             alt={project.title}
-            className="w-full h-full object-cover img-cinematic hover:scale-105"
+            className="w-full h-full object-cover img-cinematic group-hover/card:scale-105"
             loading="lazy"
           />
         ) : (
-          <div className="w-full h-full p-5 flex flex-col justify-between bg-gradient-to-br from-slate-900 via-slate-900 to-slate-800 text-white">
-            <div className="flex items-center justify-between text-[10px] font-mono text-slate-400">
+          <div className="w-full h-full p-5 flex flex-col justify-between bg-gradient-to-br from-slate-900 via-zinc-900 to-slate-800 text-white relative">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 opacity-[0.06]"
+              style={{
+                backgroundImage:
+                  "linear-gradient(rgba(255,255,255,0.5) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.5) 1px, transparent 1px)",
+                backgroundSize: "24px 24px",
+              }}
+            />
+            <div className="relative z-10 flex items-center justify-between text-[10px] font-mono text-slate-300">
               <span>{project.slug}</span>
-              <span>Screenshot pending</span>
+              <span className="px-2 py-0.5 rounded-full bg-white/8 border border-white/10 text-[10px]">
+                Architecture
+              </span>
             </div>
-            <div>
+            <div className="relative z-10">
               <div className="text-base font-bold text-white leading-snug">{project.title}</div>
               {details.features[0] && (
                 <div className="text-[11px] text-slate-300 mt-1 line-clamp-1">
@@ -655,7 +707,10 @@ export function ProjectCard({ project }: { project: Project }) {
         </div>
 
         <h3 className="text-base font-bold text-gray-900 mb-2">
-          <Link href={`/projects/${project.slug}`} className="hover:text-blue-600 transition-colors">
+          <Link
+            href={`/projects/${project.slug}`}
+            className="group-hover/card:text-blue-600 transition-colors"
+          >
             {project.title}
           </Link>
         </h3>
@@ -667,10 +722,10 @@ export function ProjectCard({ project }: { project: Project }) {
         <div className="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between">
           <Link
             href={`/projects/${project.slug}`}
-            className="inline-flex items-center text-xs font-semibold text-blue-600 hover:text-blue-700 gap-1"
+            className="group inline-flex items-center text-xs font-semibold text-blue-600 hover:text-blue-700 gap-1"
           >
             View Project Details
-            <ArrowRight className="w-3.5 h-3.5" />
+            <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
           </Link>
 
           <div className="flex items-center gap-1.5">
@@ -679,7 +734,7 @@ export function ProjectCard({ project }: { project: Project }) {
                 href={project.github_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="p-1.5 text-slate-500 hover:text-gray-900 hover:bg-slate-100 rounded-lg transition-colors"
+                className="group p-1.5 text-slate-500 hover:text-gray-900 hover:bg-slate-100 rounded-lg transition-colors"
                 aria-label="Explore GitHub"
               >
                 <GithubIcon className="w-4 h-4" />
@@ -690,10 +745,10 @@ export function ProjectCard({ project }: { project: Project }) {
                 href={project.live_demo_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-slate-100 rounded-lg transition-colors"
+                className="group p-1.5 text-slate-500 hover:text-blue-600 hover:bg-slate-100 rounded-lg transition-colors"
                 aria-label="View Live Demo"
               >
-                <ExternalLink className="w-4 h-4" />
+                <ArrowUpRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </a>
             )}
           </div>

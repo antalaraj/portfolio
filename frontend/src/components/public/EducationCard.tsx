@@ -16,10 +16,10 @@ export function EducationSection({
   subtitle = "Academic foundation in Computer Applications, Artificial Intelligence, and Data Science.",
 }: EducationSectionProps) {
   return (
-    <section id="education" className="py-20 md:py-32 bg-white border-b border-gray-100">
+    <section id="education" className="py-20 md:py-28 bg-white border-b border-gray-100 scroll-mt-20">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <ScrollReveal direction="up" className="max-w-2xl mb-14">
-          <span className="label-eyebrow text-blue-600 block mb-3">Academic Background</span>
+          <span className="eyebrow-pill">Academic Background</span>
           <h2 className="heading-section text-gray-950">{title}</h2>
           <p className="mt-4 text-slate-600 text-base leading-relaxed">{subtitle}</p>
         </ScrollReveal>
@@ -29,11 +29,16 @@ export function EducationSection({
             <div
               key={edu.id}
               data-stagger-item
-              className="bg-[#FAFAFB] rounded-2xl border border-gray-200/80 p-6 sm:p-7 shadow-2xs hover:bg-white hover:border-blue-200 hover:shadow-md transition-all duration-300 flex flex-col hover-lift"
+              className="group relative bg-[#FAFAFB] rounded-2xl double-bezel overflow-hidden transition-all duration-300 flex flex-col hover:bg-white hover:border-blue-200 hover-lift"
             >
+              <div
+                aria-hidden="true"
+                className={`h-[3px] w-full ${idx % 2 === 0 ? "bg-blue-600" : "bg-indigo-600"}`}
+              />
+              <div className="p-6 sm:p-7 flex flex-col flex-1">
               <div className="flex items-start gap-4 mb-5">
                 <div
-                  className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
+                  className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105 ${
                     idx % 2 === 0
                       ? "bg-blue-600 text-white"
                       : "bg-gray-900 text-white"
@@ -71,6 +76,7 @@ export function EducationSection({
                   {edu.description}
                 </p>
               )}
+              </div>
             </div>
           ))}
         </StaggerReveal>

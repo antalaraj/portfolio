@@ -16,18 +16,18 @@ export function TestimonialSection({
   if (!items || items.length === 0) return null;
 
   return (
-    <section id="testimonials" className="py-24 md:py-32 bg-white border-b border-gray-100">
+    <section id="testimonials" className="py-20 md:py-28 bg-white border-b border-gray-100 scroll-mt-20">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <ScrollReveal direction="up" className="max-w-2xl mb-14">
-          <span className="label-eyebrow text-blue-600 block mb-3">Testimonials</span>
+          <span className="eyebrow-pill">Testimonials</span>
           <h2 className="heading-section text-gray-900">{title}</h2>
-          <p className="mt-4 text-slate-500 text-base leading-relaxed">{subtitle}</p>
+          <p className="mt-4 text-slate-600 text-base leading-relaxed">{subtitle}</p>
         </ScrollReveal>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
           {items.map((test, idx) => (
             <ScrollReveal key={test.id} direction="up" delay={0.08 * idx}>
-              <div className="bg-slate-50 rounded-2xl border border-gray-200 p-6 sm:p-7 shadow-sm hover:border-blue-200 hover:shadow-md transition-all duration-300 flex flex-col hover-lift h-full">
+              <div className="bg-[#FAFAFB] rounded-2xl double-bezel p-6 sm:p-7 hover:bg-white hover:border-blue-200 transition-all duration-300 flex flex-col hover-lift h-full">
                 <Quote className="w-7 h-7 text-blue-400 mb-5 opacity-80" />
                 <p className="text-base text-slate-700 leading-relaxed italic flex-1">
                   &ldquo;{test.quote}&rdquo;

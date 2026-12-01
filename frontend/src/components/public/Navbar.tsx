@@ -76,7 +76,7 @@ export function Navbar({ items = [], resumeUrl = "/resume", avatarUrl }: NavbarP
       e.preventDefault();
       const lenis = (window as unknown as { __lenis?: { scrollTo: (el: HTMLElement, opts: { offset: number; duration: number }) => void } }).__lenis;
       if (lenis) {
-        lenis.scrollTo(target, { offset: -64, duration: 1.05 });
+        lenis.scrollTo(target, { offset: -76, duration: 1.05 });
       } else {
         target.scrollIntoView({ behavior: "smooth", block: "start" });
       }
@@ -84,21 +84,27 @@ export function Navbar({ items = [], resumeUrl = "/resume", avatarUrl }: NavbarP
     }
   };
 
+  const isCapsule = scrolled || onDarkSection;
+
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-        onDarkSection
-          ? "bg-zinc-950/82 backdrop-blur-xl border-b border-white/10 text-white"
-          : scrolled
-          ? "bg-white/86 backdrop-blur-xl border-b border-gray-200/70 shadow-[0_1px_12px_rgba(0,0,0,0.03)] text-gray-900"
-          : "bg-white/0 border-b border-transparent text-gray-900"
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 pointer-events-none ${
+        isCapsule ? "px-3 sm:px-5 pt-2.5 sm:pt-3" : ""
       }`}
     >
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div
+        className={`relative z-50 pointer-events-auto max-w-6xl mx-auto flex items-center justify-between transition-all duration-300 ${
+          onDarkSection
+            ? "px-3.5 md:px-4 lg:px-6 h-14 rounded-2xl ios-glass-nav-dark text-white"
+            : scrolled
+            ? "px-3.5 md:px-4 lg:px-6 h-14 rounded-2xl ios-glass-nav text-gray-900"
+            : "px-4 sm:px-6 lg:px-8 h-16 rounded-none bg-transparent border border-transparent text-gray-900"
+        }`}
+      >
         {/* Brand */}
         <Link
           href="/"
-          className="flex items-center gap-2.5 group shrink-0"
+          className="flex items-center gap-2 lg:gap-2.5 group shrink-0 whitespace-nowrap"
           onClick={() => setIsOpen(false)}
         >
           {avatarUrl ? (
@@ -117,12 +123,12 @@ export function Navbar({ items = [], resumeUrl = "/resume", avatarUrl }: NavbarP
               />
             </div>
           ) : (
-            <div className="w-8 h-8 rounded-full bg-gray-900 text-white font-bold flex items-center justify-center text-xs tracking-tight">
+            <div className="w-8 h-8 rounded-full bg-gray-900 text-white font-bold flex items-center justify-center text-xs tracking-tight shrink-0">
               RA
             </div>
           )}
           <span
-            className={`font-semibold tracking-tight text-[15px] transition-colors ${
+            className={`font-semibold tracking-tight text-sm lg:text-[15px] transition-colors ${
               onDarkSection ? "text-white group-hover:text-blue-400" : "text-gray-900 group-hover:text-blue-600"
             }`}
           >
@@ -131,7 +137,11 @@ export function Navbar({ items = [], resumeUrl = "/resume", avatarUrl }: NavbarP
         </Link>
 
         {/* Desktop Navigation */}
-        <nav className="hidden md:flex items-center gap-1" role="navigation" aria-label="Primary navigation">
+        <nav
+          className="hidden md:flex items-center md:gap-0.5 lg:gap-1"
+          role="navigation"
+          aria-label="Primary navigation"
+        >
           {navItems.map((item) => {
             const sectionId = item.destination.replace(/^\/?#/, "").replace(/\/?#.*/, "");
             const isActive = activeSection === sectionId;
@@ -142,14 +152,14 @@ export function Navbar({ items = [], resumeUrl = "/resume", avatarUrl }: NavbarP
                 target={item.is_external ? "_blank" : undefined}
                 rel={item.is_external ? "noopener noreferrer" : undefined}
                 onClick={(e) => !item.is_external && handleAnchorClick(e, item.destination)}
-                className={`relative px-3 py-1.5 text-[13px] font-medium rounded-full transition-all duration-200 ${
+                className={`relative px-2 lg:px-3 py-1.5 text-xs lg:text-[13px] font-medium rounded-full whitespace-nowrap transition-all duration-200 ${
                   onDarkSection
                     ? isActive
-                      ? "text-white bg-white/12"
-                      : "text-zinc-300 hover:text-white hover:bg-white/8"
+                      ? "text-white bg-white/18 border border-white/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]"
+                      : "text-zinc-200 border border-transparent hover:text-white hover:bg-white/10"
                     : isActive
-                    ? "text-blue-600 bg-blue-50/80"
-                    : "text-slate-600 hover:text-gray-900 hover:bg-gray-100/80"
+                    ? "text-blue-700 bg-white/60 border border-white/75 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_1px_4px_rgba(15,23,42,0.08)]"
+                    : "text-gray-800 border border-transparent hover:text-gray-950 hover:bg-white/45"
                 }`}
               >
                 {item.label}
@@ -159,12 +169,14 @@ export function Navbar({ items = [], resumeUrl = "/resume", avatarUrl }: NavbarP
         </nav>
 
         {/* Desktop CTA */}
-        <div className="hidden md:flex items-center gap-2">
+        <div className="hidden md:flex items-center md:gap-1.5 lg:gap-2 shrink-0">
           <Link
             href={resumeUrl}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-full border transition-all ${
+            className={`inline-flex items-center gap-1.5 px-2.5 lg:px-3.5 py-1.5 text-xs font-semibold rounded-full border whitespace-nowrap transition-all ${
               onDarkSection
-                ? "border-white/20 text-zinc-100 bg-white/5 hover:bg-white/10"
+                ? "border-white/22 text-zinc-100 bg-white/10 hover:bg-white/16"
+                : scrolled
+                ? "border-white/75 text-gray-900 bg-white/45 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] hover:bg-white/70"
                 : "border-gray-300 text-gray-800 bg-white hover:bg-slate-50 hover:border-gray-400"
             }`}
           >
@@ -174,15 +186,15 @@ export function Navbar({ items = [], resumeUrl = "/resume", avatarUrl }: NavbarP
           <Link
             href="/#contact"
             onClick={(e) => handleAnchorClick(e, "/#contact")}
-            className="inline-flex items-center gap-1 px-4 py-1.5 text-xs font-semibold rounded-full bg-blue-600 text-white hover:bg-blue-700 transition-all shadow-xs"
+            className="group inline-flex items-center gap-1 px-3 lg:px-4 py-1.5 text-xs font-semibold rounded-full bg-blue-600 text-white hover:bg-blue-700 whitespace-nowrap transition-all shadow-xs"
           >
             Connect
-            <ArrowUpRight className="w-3.5 h-3.5" />
+            <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
           </Link>
         </div>
 
         {/* Mobile Actions */}
-        <div className="flex md:hidden items-center gap-2">
+        <div className="flex md:hidden items-center gap-2 shrink-0">
           <Link
             href={resumeUrl}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-full border transition-all ${
@@ -215,7 +227,7 @@ export function Navbar({ items = [], resumeUrl = "/resume", avatarUrl }: NavbarP
       {/* Mobile Drawer Backdrop */}
       {isOpen && (
         <div
-          className="fixed inset-0 top-16 bg-black/25 backdrop-blur-xs z-40 md:hidden"
+          className="fixed inset-0 bg-black/25 backdrop-blur-xs z-40 md:hidden pointer-events-auto"
           onClick={() => setIsOpen(false)}
           aria-hidden="true"
         />
@@ -223,7 +235,11 @@ export function Navbar({ items = [], resumeUrl = "/resume", avatarUrl }: NavbarP
 
       {/* Mobile Drawer */}
       {isOpen && (
-        <div className="relative z-50 md:hidden bg-white text-gray-900 border-b border-gray-200 px-4 pt-3 pb-6 shadow-xl">
+        <div
+          className={`relative z-50 md:hidden pointer-events-auto bg-white/75 backdrop-blur-xl border border-white/75 shadow-[inset_0_1px_1px_rgba(255,255,255,0.95),0_16px_40px_-12px_rgba(15,23,42,0.2)] text-gray-900 px-4 pt-3 pb-6 ${
+            isCapsule ? "mt-2 max-w-6xl mx-auto rounded-2xl" : "mx-3 mt-1 rounded-2xl"
+          }`}
+        >
           <div className="flex flex-col gap-1">
             {navItems.map((item) => (
               <Link

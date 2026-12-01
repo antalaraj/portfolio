@@ -97,11 +97,11 @@ export function AboutSection({ section, config = {} }: AboutSectionProps) {
         ];
 
   return (
-    <section id="about" className="py-20 md:py-32 bg-[#F5F5F7] border-b border-gray-200/70">
+    <section id="about" className="py-20 md:py-28 bg-[#F5F5F7] border-b border-gray-200/70 scroll-mt-20">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Scroll-scrubbed Apple editorial statement */}
-        <div className="mb-14 md:mb-20 max-w-4xl">
-          <span className="label-eyebrow text-blue-600 block mb-4">{badge}</span>
+        <div className="mb-14 md:mb-18 max-w-4xl">
+          <span className="eyebrow-pill">{badge}</span>
           <TextReveal
             text={headline}
             as="h2"
@@ -133,7 +133,7 @@ export function AboutSection({ section, config = {} }: AboutSectionProps) {
                   <div
                     key={idx}
                     data-stagger-item
-                    className="bg-white rounded-2xl border border-gray-200/80 p-4 shadow-2xs hover:border-blue-200 transition-colors"
+                    className="bg-white rounded-2xl double-bezel p-4 hover:border-blue-200 transition-all duration-300 hover-lift"
                   >
                     <div className="text-sm sm:text-base font-bold text-gray-900 tracking-tight">
                       {stat.value}
@@ -155,7 +155,7 @@ export function AboutSection({ section, config = {} }: AboutSectionProps) {
                     <div
                       key={idx}
                       data-stagger-item
-                      className="bg-white p-6 rounded-2xl border border-gray-200/80 shadow-2xs hover:border-blue-200 hover:shadow-md transition-all duration-300 group hover-lift"
+                      className="bg-white p-6 rounded-2xl double-bezel hover:border-blue-200 transition-all duration-300 group hover-lift"
                     >
                       <div className="flex items-start gap-4">
                         <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 group-hover:bg-blue-600 group-hover:text-white transition-colors duration-300">
