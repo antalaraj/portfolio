@@ -26,11 +26,13 @@ import {
 import { SkillCategory } from "@/types";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import { SkillsInteractiveShell } from "@/components/public/SkillsInteractiveShell";
+import { DEFAULT_SECTION_COPY, strVal } from "@/lib/siteContent";
 
 interface SkillsGridProps {
   categories: SkillCategory[];
   title?: string;
   subtitle?: string;
+  config?: Record<string, unknown>;
 }
 
 const ICON_MAP: Record<string, LucideIcon> = {
@@ -95,22 +97,35 @@ const DOMAIN_CONTEXT: Record<string, { role: string; summary: string }> = {
 
 function getDomainMeta(category: SkillCategory) {
   const key = category.slug?.toLowerCase() || "";
-  if (DOMAIN_CONTEXT[key]) return DOMAIN_CONTEXT[key];
-  const lower = category.name.toLowerCase();
-  if (lower.includes("gen") || lower.includes("agent")) return DOMAIN_CONTEXT["generative-agentic-ai"];
-  if (lower.includes("vision")) return DOMAIN_CONTEXT["computer-vision-deep-learning"];
-  if (lower.includes("data") && lower.includes("machine")) return DOMAIN_CONTEXT["data-science-ml"];
-  if (lower.includes("backend") || lower.includes("app")) return DOMAIN_CONTEXT["backend-development"];
-  if (lower.includes("database") || lower.includes("cloud") || lower.includes("infra"))
-    return DOMAIN_CONTEXT["databases-cloud-tools"];
-  return DOMAIN_CONTEXT.languages;
+  const fallback =
+    DOMAIN_CONTEXT[key] ||
+    (() => {
+      const lower = category.name.toLowerCase();
+      if (lower.includes("gen") || lower.includes("agent")) return DOMAIN_CONTEXT["generative-agentic-ai"];
+      if (lower.includes("vision")) return DOMAIN_CONTEXT["computer-vision-deep-learning"];
+      if (lower.includes("data") && lower.includes("machine")) return DOMAIN_CONTEXT["data-science-ml"];
+      if (lower.includes("backend") || lower.includes("app")) return DOMAIN_CONTEXT["backend-development"];
+      if (lower.includes("database") || lower.includes("cloud") || lower.includes("infra"))
+        return DOMAIN_CONTEXT["databases-cloud-tools"];
+      return DOMAIN_CONTEXT.languages;
+    })();
+  return {
+    role: category.role_label?.trim() || fallback.role,
+    summary: category.description?.trim() || fallback.summary,
+  };
 }
 
 export function SkillsGrid({
   categories,
-  title = "Technical Expertise",
-  subtitle = "Structured engineering capabilities spanning agentic AI, computer vision, data science, and full-stack APIs.",
+  title = DEFAULT_SECTION_COPY.skills.title,
+  subtitle = DEFAULT_SECTION_COPY.skills.subtitle,
+  config = {},
 }: SkillsGridProps) {
+  const eyebrowText = strVal(config.eyebrow_text, DEFAULT_SECTION_COPY.skills.eyebrow_text);
+  const allDomainsLabel = strVal(config.all_domains_label, DEFAULT_SECTION_COPY.skills.all_domains_label);
+  const domainsLabel = strVal(config.domains_label, DEFAULT_SECTION_COPY.skills.domains_label);
+  const toolsLabel = strVal(config.tools_label, DEFAULT_SECTION_COPY.skills.tools_label);
+
   const domainSlots = categories.map((category, idx) => {
     const meta = getDomainMeta(category);
     return {
@@ -163,20 +178,20 @@ export function SkillsGrid({
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
           <ScrollReveal direction="up" className="max-w-2xl">
-            <span className="eyebrow-pill">Engineering Capabilities</span>
+            <span className="eyebrow-pill">{eyebrowText}</span>
             <h2 className="heading-section text-gray-950">{title}</h2>
             <p className="mt-3 text-slate-600 text-base leading-relaxed">{subtitle}</p>
           </ScrollReveal>
 
           {categories.length > 0 && (
             <div className="text-xs font-mono-tech text-slate-500 shrink-0">
-              {categories.length} Domains ·{" "}
-              {categories.reduce((acc, c) => acc + (c.skills?.length || 0), 0)} Technologies & Tools
+              {categories.length} {domainsLabel} ·{" "}
+              {categories.reduce((acc, c) => acc + (c.skills?.length || 0), 0)} {toolsLabel}
             </div>
           )}
         </div>
 
-        <SkillsInteractiveShell domains={domainSlots} />
+        <SkillsInteractiveShell domains={domainSlots} allDomainsLabel={allDomainsLabel} />
       </div>
     </section>
   );

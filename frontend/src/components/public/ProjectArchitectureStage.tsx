@@ -10,6 +10,8 @@ interface ProjectArchitectureStageProps {
   spec: ProjectCaseSpec;
   imageScale?: number;
   variant?: "showcase" | "case-study";
+  architectureLabel?: string;
+  architectureHint?: string;
 }
 
 /**
@@ -22,6 +24,8 @@ export function ProjectArchitectureStage({
   spec,
   imageScale = 1,
   variant = "showcase",
+  architectureLabel = "Interactive Architecture Flow",
+  architectureHint = "Select a stage to inspect pipeline responsibilities",
 }: ProjectArchitectureStageProps) {
   const [selectedNode, setSelectedNode] = useState(0);
   const hasRealImage = isRealProjectImageUrl(project.thumbnail_url);
@@ -65,10 +69,10 @@ export function ProjectArchitectureStage({
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 pb-5 border-b border-white/10">
           <div className="inline-flex items-center gap-2 text-xs font-mono-tech uppercase tracking-widest text-blue-300">
             <Cpu className="w-4 h-4" style={{ color: spec.stripe }} />
-            <span>{spec.category} — Interactive Architecture Flow</span>
+            <span>{spec.category} — {architectureLabel}</span>
           </div>
           <span className="text-[11px] font-mono-tech text-zinc-400">
-            Select a stage to inspect pipeline responsibilities
+            {architectureHint}
           </span>
         </div>
 

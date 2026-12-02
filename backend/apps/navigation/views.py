@@ -2,6 +2,7 @@ from rest_framework import serializers, views, viewsets
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny
 from apps.core.permissions import IsSuperAdminUser
+from apps.core.sanitizers import sanitize_rich_text, validate_safe_link
 from .models import NavigationItem
 
 class NavigationItemSerializer(serializers.ModelSerializer):
@@ -13,6 +14,15 @@ class NavigationItemSerializer(serializers.ModelSerializer):
             'created_at', 'updated_at'
         ]
         read_only_fields = ['id', 'created_at', 'updated_at']
+
+    def validate_label(self, value):
+        return sanitize_rich_text(value)
+
+    def validate_destination(self, value):
+        cleaned = validate_safe_link(value, 'destination')
+        if not cleaned:
+            raise serializers.ValidationError('Destination path or URL is required.')
+        return cleaned
 
 class PublicNavigationView(views.APIView):
     permission_classes = [AllowAny]

@@ -37,14 +37,23 @@ interface AboutSectionProps {
   config?: Record<string, unknown>;
 }
 
+import { DEFAULT_SECTION_COPY } from "@/lib/siteContent";
+
 const str = (val: unknown): string => (typeof val === "string" ? val : "");
 
 export function AboutSection({ section, config = {} }: AboutSectionProps) {
-  const badge = str(config.badge_text) || section?.title || "About Me";
+  const badge = str(config.badge_text) || section?.title || DEFAULT_SECTION_COPY.about.eyebrow;
   const headline =
     str(config.headline) ||
     section?.subtitle ||
-    "From software engineering foundations to applied LLM workflows, retrieval pipelines, and vision systems.";
+    DEFAULT_SECTION_COPY.about.headline;
+
+  const highlightWordsRaw =
+    str(config.highlight_words) || DEFAULT_SECTION_COPY.about.highlight_words;
+  const highlightWords = highlightWordsRaw
+    .split(",")
+    .map((w) => w.trim())
+    .filter(Boolean);
 
   const p1 =
     str(config.bio_paragraph_1) ||
@@ -104,7 +113,7 @@ export function AboutSection({ section, config = {} }: AboutSectionProps) {
             text={headline}
             as="h2"
             className="heading-editorial text-gray-950"
-            highlightWords={["applied", "LLM", "retrieval", "vision", "intelligent", "AI", "engineering."]}
+            highlightWords={highlightWords}
             highlightClassName="text-blue-800"
           />
         </div>

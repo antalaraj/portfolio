@@ -18,6 +18,7 @@ import { GithubIcon, LinkedinIcon } from "@/components/ui/Icons";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import { SplitTextReveal } from "@/components/motion/MotionPrimitives";
 import { MagneticButton } from "@/components/ui/MagneticButton";
+import { DEFAULT_SECTION_COPY, boolVal, strVal } from "@/lib/siteContent";
 
 interface ContactSectionProps {
   profile: Profile;
@@ -36,16 +37,40 @@ interface ContactLinkItem {
   download?: string;
 }
 
+function displayShortHost(url: string, fallback: string): string {
+  try {
+    const parsed = new URL(url);
+    return `${parsed.hostname.replace(/^www\./, "")}${parsed.pathname}`.replace(/\/$/, "");
+  } catch {
+    return fallback;
+  }
+}
+
 export function ContactSection({
   profile,
-  title = "Have an Interesting Idea? Let's Build Something Intelligent.",
-  subtitle = "Open to AI Engineering roles, Generative AI collaborations, and intelligent application projects.",
-  config,
+  title = DEFAULT_SECTION_COPY.contact.title,
+  subtitle = DEFAULT_SECTION_COPY.contact.subtitle,
+  config = {},
 }: ContactSectionProps) {
   const [formData, setFormData] = useState({ name: "", email: "", subject: "", message: "" });
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const c = DEFAULT_SECTION_COPY.contact;
+  const eyebrowText = strVal(config.eyebrow_text, c.eyebrow_text);
+  const highlightRaw = strVal(config.highlight_words, c.highlight_words);
+  const highlightWordsMap = Object.fromEntries(
+    highlightRaw
+      .split(",")
+      .map((w) => w.trim())
+      .filter(Boolean)
+      .map((w) => [w, "text-blue-600"])
+  );
+
+  const showAvailability = boolVal(config.show_availability, c.show_availability);
+  const showResumeChannel = boolVal(config.show_resume_channel, c.show_resume_channel);
+  const showLocation = boolVal(config.show_location, c.show_location);
 
   const resumeDownloadUrl = resolveMediaUrl(
     profile.resume_file_url && profile.resume_file_url !== "/resume"
@@ -75,7 +100,7 @@ export function ContactSection({
       ? [
           {
             icon: Mail,
-            label: "Email",
+            label: strVal(config.email_label, c.email_label),
             value: profile.email,
             href: `mailto:${profile.email}`,
             color: "text-blue-600 bg-blue-50",
@@ -86,8 +111,8 @@ export function ContactSection({
       ? [
           {
             icon: LinkedinIcon,
-            label: "LinkedIn",
-            value: "linkedin.com/in/antalaraj",
+            label: strVal(config.linkedin_label, c.linkedin_label),
+            value: displayShortHost(profile.linkedin_url, "linkedin.com/in/antalaraj"),
             href: profile.linkedin_url,
             color: "text-blue-700 bg-blue-50",
             external: true,
@@ -98,23 +123,27 @@ export function ContactSection({
       ? [
           {
             icon: GithubIcon,
-            label: "GitHub",
-            value: "github.com/antalaraj",
+            label: strVal(config.github_label, c.github_label),
+            value: displayShortHost(profile.github_url, "github.com/antalaraj"),
             href: profile.github_url,
             color: "text-gray-900 bg-gray-100",
             external: true,
           },
         ]
       : []),
-    {
-      icon: Download,
-      label: "Resume",
-      value: "Download PDF Resume",
-      href: resumeDownloadUrl,
-      color: "text-violet-600 bg-violet-50",
-      download: "Raj_Antala_Resume.pdf",
-      external: true,
-    },
+    ...(showResumeChannel
+      ? [
+          {
+            icon: Download,
+            label: strVal(config.resume_label, c.resume_label),
+            value: strVal(config.resume_value, c.resume_value),
+            href: resumeDownloadUrl,
+            color: "text-violet-600 bg-violet-50",
+            download: "Raj_Antala_Resume.pdf",
+            external: true,
+          },
+        ]
+      : []),
   ];
 
   const resolvedSubtitle =
@@ -127,8 +156,8 @@ export function ContactSection({
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="max-w-3xl mb-12">
           <div className="flex flex-wrap items-center gap-3 mb-3">
-            <span className="eyebrow-pill !mb-0">Let&apos;s Connect</span>
-            {profile.availability_status && (
+            <span className="eyebrow-pill !mb-0">{eyebrowText}</span>
+            {showAvailability && profile.availability_status && (
               <span className="inline-flex items-center gap-2 text-xs font-medium text-slate-600">
                 <span className="w-2 h-2 rounded-full bg-emerald-500" />
                 {profile.availability_status}
@@ -138,7 +167,7 @@ export function ContactSection({
           <SplitTextReveal
             text={title}
             className="heading-section text-gray-950"
-            highlightWords={{ Intelligent: "text-blue-600" }}
+            highlightWords={highlightWordsMap}
             as="h2"
           />
           <ScrollReveal direction="up" delay={0.1}>
@@ -179,7 +208,7 @@ export function ContactSection({
               );
             })}
 
-            {profile.location && (
+            {showLocation && profile.location && (
               <ScrollReveal direction="up" delay={0.2}>
                 <div className="flex items-center gap-4 py-4">
                   <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
@@ -187,7 +216,7 @@ export function ContactSection({
                   </div>
                   <div>
                     <div className="text-[10px] font-mono-tech font-semibold text-slate-500 uppercase tracking-wider">
-                      Location
+                      {strVal(config.location_label, c.location_label)}
                     </div>
                     <div className="text-sm font-semibold text-gray-900">{profile.location}</div>
                   </div>
@@ -204,9 +233,9 @@ export function ContactSection({
                   <div className="mb-6 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm flex items-start gap-3">
                     <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
                     <div>
-                      <div className="font-semibold">Message sent successfully!</div>
+                      <div className="font-semibold">{strVal(config.success_title, c.success_title)}</div>
                       <div className="text-xs text-emerald-700 mt-0.5">
-                        Thank you for reaching out. I will respond shortly.
+                        {strVal(config.success_body, c.success_body)}
                       </div>
                     </div>
                   </div>
@@ -229,7 +258,7 @@ export function ContactSection({
                         htmlFor="contact-name"
                         className="block text-xs font-semibold text-gray-700 mb-2"
                       >
-                        Your Name <span className="text-rose-500">*</span>
+                        {strVal(config.name_label, c.name_label)} <span className="text-rose-500">*</span>
                       </label>
                       <input
                         id="contact-name"
@@ -238,7 +267,7 @@ export function ContactSection({
                         required
                         value={formData.name}
                         onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                        placeholder="Jane Doe"
+                        placeholder={strVal(config.name_placeholder, c.name_placeholder)}
                         className="w-full px-4 py-3 text-sm rounded-xl border border-gray-200 bg-[#FAFAFB] text-gray-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
                       />
                     </div>
@@ -247,7 +276,7 @@ export function ContactSection({
                         htmlFor="contact-email"
                         className="block text-xs font-semibold text-gray-700 mb-2"
                       >
-                        Email Address <span className="text-rose-500">*</span>
+                        {strVal(config.email_input_label, c.email_input_label)} <span className="text-rose-500">*</span>
                       </label>
                       <input
                         id="contact-email"
@@ -256,7 +285,7 @@ export function ContactSection({
                         required
                         value={formData.email}
                         onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                        placeholder="jane@example.com"
+                        placeholder={strVal(config.email_placeholder, c.email_placeholder)}
                         className="w-full px-4 py-3 text-sm rounded-xl border border-gray-200 bg-[#FAFAFB] text-gray-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
                       />
                     </div>
@@ -267,7 +296,7 @@ export function ContactSection({
                       htmlFor="contact-subject"
                       className="block text-xs font-semibold text-gray-700 mb-2"
                     >
-                      Subject <span className="text-rose-500">*</span>
+                      {strVal(config.subject_label, c.subject_label)} <span className="text-rose-500">*</span>
                     </label>
                     <input
                       id="contact-subject"
@@ -276,7 +305,7 @@ export function ContactSection({
                       required
                       value={formData.subject}
                       onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                      placeholder="AI Engineering Role / Collaboration"
+                      placeholder={strVal(config.subject_placeholder, c.subject_placeholder)}
                       className="w-full px-4 py-3 text-sm rounded-xl border border-gray-200 bg-[#FAFAFB] text-gray-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
                     />
                   </div>
@@ -286,7 +315,7 @@ export function ContactSection({
                       htmlFor="contact-message"
                       className="block text-xs font-semibold text-gray-700 mb-2"
                     >
-                      Message <span className="text-rose-500">*</span>
+                      {strVal(config.message_label, c.message_label)} <span className="text-rose-500">*</span>
                     </label>
                     <textarea
                       id="contact-message"
@@ -295,7 +324,7 @@ export function ContactSection({
                       rows={5}
                       value={formData.message}
                       onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                      placeholder="Share details about your team, project, or opportunity..."
+                      placeholder={strVal(config.message_placeholder, c.message_placeholder)}
                       className="w-full px-4 py-3 text-sm rounded-xl border border-gray-200 bg-[#FAFAFB] text-gray-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all resize-y"
                     />
                   </div>
@@ -308,12 +337,12 @@ export function ContactSection({
                     {loading ? (
                       <>
                         <Loader2 className="w-4 h-4 animate-spin" />
-                        Sending...
+                        {strVal(config.submitting_label, c.submitting_label)}
                       </>
                     ) : (
                       <>
                         <Send className="w-4 h-4" />
-                        Send Message
+                        {strVal(config.submit_label, c.submit_label)}
                       </>
                     )}
                   </MagneticButton>

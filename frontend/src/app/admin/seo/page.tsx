@@ -171,6 +171,54 @@ export default function AdminSEOPage() {
         </div>
       )}
 
+      {/* Quick Preset Scopes for All Public Routes */}
+      {!loading && (
+        <div className="flex flex-wrap items-center gap-2 text-[11px]">
+          <span className="font-semibold text-slate-500">Quick add route scope:</span>
+          {(["global", "home", "projects", "resume"] as const)
+            .filter((scope) => !seoList.some((item) => item.page_identifier === scope))
+            .map((scope) => (
+              <button
+                key={scope}
+                type="button"
+                disabled={saving}
+                onClick={async () => {
+                  setSaving(true);
+                  setMessage(null);
+                  try {
+                    const res = await adminApi.createSEOMetadata({
+                      page_identifier: scope,
+                      title: `Raj Antala | ${scope.charAt(0).toUpperCase() + scope.slice(1)}`,
+                      meta_description:
+                        "Portfolio of Raj Antala — AI Engineer specializing in Generative AI, Agentic AI, and Machine Learning.",
+                      keywords: "Raj Antala, AI Engineer, Generative AI, Agentic AI, Machine Learning",
+                      og_title: "",
+                      og_description: "",
+                      og_image_url: "",
+                      canonical_url: "",
+                      robots_directive: "index, follow",
+                    });
+                    const created = ((res as { data?: SEOMetadata })?.data || res) as SEOMetadata;
+                    setSeoList((prev) => [...prev, created]);
+                    setSelectedSeo(created);
+                    setMessage({ type: "success", text: `Created SEO scope "${scope}".` });
+                  } catch (err) {
+                    setMessage({
+                      type: "error",
+                      text: err instanceof Error ? err.message : "Failed to create SEO entry.",
+                    });
+                  } finally {
+                    setSaving(false);
+                  }
+                }}
+                className="px-2.5 py-1 rounded-full border border-blue-200 bg-blue-50 text-blue-700 font-semibold hover:bg-blue-100"
+              >
+                + {scope}
+              </button>
+            ))}
+        </div>
+      )}
+
       {/* Scope Tabs */}
       {seoList.length > 0 && (
         <div className="flex flex-wrap gap-2">

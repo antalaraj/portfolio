@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ShieldCheck, Loader2 } from "lucide-react";
 
-export function AdminFooterLink() {
+export function AdminFooterLink({ label = "Admin" }: { label?: string }) {
   const router = useRouter();
   const [checking, setChecking] = useState(false);
 
@@ -50,7 +50,7 @@ export function AdminFooterLink() {
       ) : (
         <ShieldCheck className="w-3 h-3 text-slate-500" />
       )}
-      <span>Admin</span>
+      <span>{label}</span>
     </a>
   );
 }

@@ -2,6 +2,7 @@ from rest_framework import serializers, views, viewsets
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny
 from apps.core.permissions import IsSuperAdminUser
+from apps.core.sanitizers import sanitize_rich_text, validate_safe_link
 from .models import Testimonial
 
 class TestimonialSerializer(serializers.ModelSerializer):
@@ -13,6 +14,14 @@ class TestimonialSerializer(serializers.ModelSerializer):
             'created_at', 'updated_at'
         ]
         read_only_fields = ['id', 'created_at', 'updated_at']
+
+    def validate(self, attrs):
+        for field in ['author_name', 'designation', 'company', 'quote']:
+            if field in attrs and isinstance(attrs[field], str):
+                attrs[field] = sanitize_rich_text(attrs[field])
+        if 'avatar_url' in attrs:
+            attrs['avatar_url'] = validate_safe_link(attrs['avatar_url'], 'avatar_url')
+        return attrs
 
 class PublicTestimonialView(views.APIView):
     permission_classes = [AllowAny]

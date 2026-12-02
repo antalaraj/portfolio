@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from apps.core.sanitizers import sanitize_rich_text
 from .models import SkillCategory, Skill
 
 class SkillSerializer(serializers.ModelSerializer):
@@ -12,6 +13,9 @@ class SkillSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['id', 'created_at', 'updated_at']
 
+    def validate_name(self, value):
+        return sanitize_rich_text(value)
+
     def validate_proficiency(self, value):
         if value < 1 or value > 100:
             raise serializers.ValidationError('Proficiency must be between 1 and 100.')
@@ -24,4 +28,13 @@ class SkillCategorySerializer(serializers.ModelSerializer):
 
     class Meta:
         model = SkillCategory
-        fields = ['id', 'name', 'slug', 'display_order', 'skills', 'skills_count']
+        fields = ['id', 'name', 'slug', 'role_label', 'description', 'display_order', 'skills', 'skills_count']
+
+    def validate_name(self, value):
+        return sanitize_rich_text(value)
+
+    def validate_role_label(self, value):
+        return sanitize_rich_text(value)
+
+    def validate_description(self, value):
+        return sanitize_rich_text(value)

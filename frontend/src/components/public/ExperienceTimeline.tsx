@@ -3,11 +3,13 @@ import { Experience } from "@/types";
 import { formatDate } from "@/lib/utils";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import { ExperienceProgressLine } from "@/components/public/ExperienceProgressLine";
+import { DEFAULT_SECTION_COPY, strVal } from "@/lib/siteContent";
 
 interface ExperienceTimelineProps {
   items: Experience[];
   title?: string;
   subtitle?: string;
+  config?: Record<string, unknown>;
 }
 
 const EMPLOYMENT_TYPE_MAP: Record<string, string> = {
@@ -19,18 +21,9 @@ const EMPLOYMENT_TYPE_MAP: Record<string, string> = {
   freelance: "Freelance",
 };
 
-const KEY_CONTRIBUTION_TERMS = [
-  "Luma Assistant",
-  "Google Gemini API",
-  "AI-powered ERP",
-  "Luma ERP / FarmERP",
-  "AWS SES",
-  "Smart Glasses",
-];
-
-function highlightContribution(text: string) {
-  for (const term of KEY_CONTRIBUTION_TERMS) {
-    if (text.includes(term)) {
+function highlightContribution(text: string, terms: string[]) {
+  for (const term of terms) {
+    if (term && text.includes(term)) {
       const [before, ...rest] = text.split(term);
       return (
         <>
@@ -46,14 +39,20 @@ function highlightContribution(text: string) {
 
 export function ExperienceTimeline({
   items,
-  title = "Professional Experience",
-  subtitle = "Applied AI engineering delivering assistant workflows, LLM integrations, and enterprise automation.",
+  title = DEFAULT_SECTION_COPY.experience.title,
+  subtitle = DEFAULT_SECTION_COPY.experience.subtitle,
+  config = {},
 }: ExperienceTimelineProps) {
+  const eyebrowText = strVal(config.eyebrow_text, DEFAULT_SECTION_COPY.experience.eyebrow_text);
+  const presentLabel = strVal(config.present_label, DEFAULT_SECTION_COPY.experience.present_label);
+  const termsRaw = strVal(config.highlight_terms, DEFAULT_SECTION_COPY.experience.highlight_terms);
+  const highlightTerms = termsRaw.split(",").map((t) => t.trim()).filter(Boolean);
+
   return (
     <section id="experience" className="below-fold-auto py-20 md:py-28 bg-[#F5F5F7] border-b border-gray-200/80 scroll-mt-20">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <ScrollReveal direction="up" className="max-w-2xl mb-14">
-          <span className="eyebrow-pill">Career Timeline</span>
+          <span className="eyebrow-pill">{eyebrowText}</span>
           <h2 className="heading-section text-gray-950">{title}</h2>
           <p className="mt-3 text-slate-600 text-base leading-relaxed">{subtitle}</p>
         </ScrollReveal>
@@ -63,7 +62,7 @@ export function ExperienceTimeline({
           <div className="space-y-8">
             {items.map((exp, idx) => {
               const dateStr = `${formatDate(exp.start_date)} — ${
-                exp.is_current ? "Present" : exp.end_date ? formatDate(exp.end_date) : "Internship"
+                exp.is_current ? presentLabel : exp.end_date ? formatDate(exp.end_date) : "Internship"
               }`;
               const typeLabel =
                 EMPLOYMENT_TYPE_MAP[exp.employment_type?.toLowerCase()] || exp.employment_type;
@@ -124,7 +123,7 @@ export function ExperienceTimeline({
                                 <span className="text-[11px] font-mono-tech font-semibold text-blue-600 pt-0.5 shrink-0">
                                   {String(i + 1).padStart(2, "0")}
                                 </span>
-                                <span>{highlightContribution(resp)}</span>
+                                <span>{highlightContribution(resp, highlightTerms)}</span>
                               </li>
                             ))}
                           </ul>

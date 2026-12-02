@@ -488,9 +488,34 @@ const CANONICAL_PROJECT_URLS: Record<string, { live_demo_url?: string }> = {
 /**
  * Aligns verified public live-demo URLs at display resolution without altering CMS DB records.
  */
+const DOMAIN_PALETTE: Record<
+  "genai-agents" | "computer-vision" | "ml-data" | "fullstack",
+  { stripe: string; accent: string; cat: string }
+> = {
+  "genai-agents": { stripe: "#2563EB", accent: "rgba(37, 99, 235, 0.16)", cat: "Generative & Agentic AI" },
+  "computer-vision": { stripe: "#6366F1", accent: "rgba(99, 102, 241, 0.16)", cat: "Computer Vision & ML" },
+  "ml-data": { stripe: "#0EA5E9", accent: "rgba(14, 165, 233, 0.16)", cat: "Data Science & Analytics" },
+  fullstack: { stripe: "#10B981", accent: "rgba(16, 185, 129, 0.15)", cat: "Full-Stack Software" },
+};
+
+function hexToAccentRgba(hex?: string, fallbackAccent = "rgba(37, 99, 235, 0.16)"): string {
+  if (!hex || !/^#[0-9a-fA-F]{6}$/.test(hex.trim())) return fallbackAccent;
+  const h = hex.trim().slice(1);
+  const r = parseInt(h.slice(0, 2), 16);
+  const g = parseInt(h.slice(2, 4), 16);
+  const b = parseInt(h.slice(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, 0.17)`;
+}
+
 export function applyCanonicalProjectUrls(project: Project): Project {
   const override = CANONICAL_PROJECT_URLS[project.slug];
   if (!override) return project;
+  const currentUrl = (project.live_demo_url || "").trim();
+  const isKnownStaleUrl =
+    !currentUrl ||
+    currentUrl.includes("onrender.com") && project.slug === "board-meeting-decisions-tracker" ||
+    currentUrl === "https://ai-fitness-planner.vercel.app/";
+  if (!isKnownStaleUrl) return project;
   return {
     ...project,
     ...(override.live_demo_url !== undefined ? { live_demo_url: override.live_demo_url } : {}),
@@ -521,6 +546,15 @@ export function mergeProjectsWithFallback(
 }
 
 export function classifyProjectDomain(project: Project): "genai-agents" | "computer-vision" | "ml-data" | "fullstack" {
+  const cmsDomain = project.case_study_data?.domain_slug;
+  if (
+    cmsDomain === "genai-agents" ||
+    cmsDomain === "computer-vision" ||
+    cmsDomain === "ml-data" ||
+    cmsDomain === "fullstack"
+  ) {
+    return cmsDomain;
+  }
   const mapped = VERIFIED_CASE_SPECS[project.slug]?.domainSlug;
   if (mapped) return mapped;
   const hay = `${project.title} ${project.short_description} ${(project.technologies || []).map((t) => t.name).join(" ")}`.toLowerCase();
@@ -533,19 +567,11 @@ export function classifyProjectDomain(project: Project): "genai-agents" | "compu
 export function getProjectCaseSpec(project: Project): ProjectCaseSpec {
   const parsed = parseProjectMarkdown(project.full_description || "", project.short_description);
   const existing = VERIFIED_CASE_SPECS[project.slug];
-  if (existing) return existing;
-
   const domain = classifyProjectDomain(project);
-  const paletteByDomain: Record<string, { stripe: string; accent: string; cat: string }> = {
-    "genai-agents": { stripe: "#2563EB", accent: "rgba(37, 99, 235, 0.16)", cat: "Generative & Agentic AI" },
-    "computer-vision": { stripe: "#6366F1", accent: "rgba(99, 102, 241, 0.16)", cat: "Computer Vision & ML" },
-    "ml-data": { stripe: "#0EA5E9", accent: "rgba(14, 165, 233, 0.16)", cat: "Data Science & Analytics" },
-    fullstack: { stripe: "#10B981", accent: "rgba(16, 185, 129, 0.15)", cat: "Full-Stack Software" },
-  };
-  const palette = paletteByDomain[domain];
+  const palette = DOMAIN_PALETTE[domain];
   const tags = (project.technologies || []).map((t) => t.name);
 
-  return {
+  const base: ProjectCaseSpec = existing || {
     category: palette.cat,
     domainSlug: domain,
     stripe: palette.stripe,
@@ -584,5 +610,42 @@ export function getProjectCaseSpec(project: Project): ProjectCaseSpec {
         tags: tags.slice(4, 6),
       },
     ],
+  };
+
+  const cms = project.case_study_data;
+  if (!cms || typeof cms !== "object") return base;
+
+  const resolvedStripe =
+    typeof cms.stripe === "string" && cms.stripe.trim() ? cms.stripe.trim() : base.stripe;
+
+  return {
+    category: typeof cms.category === "string" && cms.category.trim() ? cms.category.trim() : base.category,
+    domainSlug: domain,
+    stripe: resolvedStripe,
+    accent: hexToAccentRgba(resolvedStripe, base.accent),
+    problem: typeof cms.problem === "string" && cms.problem.trim() ? cms.problem.trim() : base.problem,
+    solution: typeof cms.solution === "string" && cms.solution.trim() ? cms.solution.trim() : base.solution,
+    architectureSummary:
+      typeof cms.architecture_summary === "string" && cms.architecture_summary.trim()
+        ? cms.architecture_summary.trim()
+        : base.architectureSummary,
+    contribution:
+      typeof cms.contribution === "string" && cms.contribution.trim()
+        ? cms.contribution.trim()
+        : base.contribution,
+    outcomes:
+      Array.isArray(cms.outcomes) && cms.outcomes.filter((o) => typeof o === "string" && o.trim()).length > 0
+        ? cms.outcomes.map((o) => o.trim()).filter(Boolean)
+        : base.outcomes,
+    nodes:
+      Array.isArray(cms.nodes) && cms.nodes.filter((n) => n && n.title?.trim()).length > 0
+        ? cms.nodes.map((n, idx) => ({
+            id: n.id || `stage-${idx + 1}`,
+            layer: n.layer || `0${idx + 1} · Stage`,
+            title: n.title,
+            detail: n.detail || "",
+            tags: Array.isArray(n.tags) ? n.tags.filter(Boolean) : [],
+          }))
+        : base.nodes,
   };
 }

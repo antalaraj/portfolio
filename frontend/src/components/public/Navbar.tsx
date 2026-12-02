@@ -6,11 +6,14 @@ import Image from "next/image";
 import { Menu, X, FileText, ArrowUpRight } from "lucide-react";
 import { NavigationItem } from "@/types";
 import { resolveMediaUrl } from "@/lib/utils";
+import { computeInitials, resolveSiteUiContent, SiteUiContent } from "@/lib/siteContent";
 
 interface NavbarProps {
   items?: NavigationItem[];
   resumeUrl?: string;
   avatarUrl?: string;
+  profileName?: string;
+  uiContent?: Partial<SiteUiContent> | Record<string, unknown>;
 }
 
 const DEFAULT_NAV: NavigationItem[] = [
@@ -22,11 +25,21 @@ const DEFAULT_NAV: NavigationItem[] = [
   { id: "6", label: "Contact", destination: "/#contact", is_external: false, menu_location: "header", display_order: 6, is_active: true },
 ];
 
-export function Navbar({ items = [], resumeUrl = "/resume", avatarUrl }: NavbarProps) {
+export function Navbar({
+  items = [],
+  resumeUrl = "/resume",
+  avatarUrl,
+  profileName,
+  uiContent,
+}: NavbarProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [onDarkSection, setOnDarkSection] = useState(false);
   const [activeSection, setActiveSection] = useState<string>("hero");
+
+  const ui = resolveSiteUiContent(uiContent);
+  const brandName = ui.brand_name.trim() || profileName || "Raj Antala";
+  const brandInitials = computeInitials(brandName, ui.brand_initials);
 
   const navItems = (items.length > 0 ? items : DEFAULT_NAV).filter(
     (item) => item.destination !== "/#hero" && item.label.toLowerCase() !== "home"
@@ -122,18 +135,16 @@ export function Navbar({ items = [], resumeUrl = "/resume", avatarUrl }: NavbarP
 
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 pointer-events-none ${
-        isCapsule ? "px-3 sm:px-5 pt-2.5 sm:pt-3" : ""
-      }`}
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 pointer-events-none ${isCapsule ? "px-3 sm:px-5 pt-2.5 sm:pt-3" : ""
+        }`}
     >
       <div
-        className={`relative z-50 pointer-events-auto max-w-6xl mx-auto flex items-center justify-between transition-all duration-300 ${
-          onDarkSection
-            ? "px-3.5 md:px-4 lg:px-6 h-14 rounded-2xl ios-glass-nav-dark text-white"
-            : scrolled
+        className={`relative z-50 pointer-events-auto max-w-6xl mx-auto flex items-center justify-between transition-all duration-300 ${onDarkSection
+          ? "px-3.5 md:px-4 lg:px-6 h-14 rounded-2xl ios-glass-nav-dark text-white"
+          : scrolled
             ? "px-3.5 md:px-4 lg:px-6 h-14 rounded-2xl ios-glass-nav text-gray-900"
             : "px-4 sm:px-6 lg:px-8 h-16 rounded-none bg-transparent border border-transparent text-gray-900"
-        }`}
+          }`}
       >
         {/* Brand */}
         <Link
@@ -143,13 +154,12 @@ export function Navbar({ items = [], resumeUrl = "/resume", avatarUrl }: NavbarP
         >
           {avatarUrl ? (
             <div
-              className={`w-8 h-8 rounded-full overflow-hidden border shrink-0 relative transition-all ${
-                onDarkSection ? "border-white/20" : "border-gray-200/90"
-              }`}
+              className={`w-8 h-8 rounded-full overflow-hidden border shrink-0 relative transition-all ${onDarkSection ? "border-white/20" : "border-gray-200/90"
+                }`}
             >
               <Image
                 src={resolveMediaUrl(avatarUrl)}
-                alt="Raj Antala"
+                alt={brandName}
                 fill
                 sizes="32px"
                 quality={90}
@@ -158,15 +168,14 @@ export function Navbar({ items = [], resumeUrl = "/resume", avatarUrl }: NavbarP
             </div>
           ) : (
             <div className="w-8 h-8 rounded-full bg-gray-900 text-white font-bold flex items-center justify-center text-xs tracking-tight shrink-0">
-              RA
+              {brandInitials}
             </div>
           )}
           <span
-            className={`font-semibold tracking-tight text-sm lg:text-[15px] transition-colors ${
-              onDarkSection ? "text-white group-hover:text-blue-400" : "text-gray-900 group-hover:text-blue-600"
-            }`}
+            className={`font-semibold tracking-tight text-sm lg:text-[15px] transition-colors ${onDarkSection ? "text-white group-hover:text-blue-400" : "text-gray-900 group-hover:text-blue-600"
+              }`}
           >
-            Raj Antala
+            {brandName}
           </span>
         </Link>
 
@@ -186,15 +195,14 @@ export function Navbar({ items = [], resumeUrl = "/resume", avatarUrl }: NavbarP
                 target={item.is_external ? "_blank" : undefined}
                 rel={item.is_external ? "noopener noreferrer" : undefined}
                 onClick={(e) => !item.is_external && handleAnchorClick(e, item.destination)}
-                className={`relative px-2 lg:px-3 py-1.5 text-xs lg:text-[13px] font-medium rounded-full whitespace-nowrap transition-all duration-200 ${
-                  onDarkSection
-                    ? isActive
-                      ? "text-white bg-white/18 border border-white/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]"
-                      : "text-zinc-200 border border-transparent hover:text-white hover:bg-white/10"
-                    : isActive
+                className={`relative px-2 lg:px-3 py-1.5 text-xs lg:text-[13px] font-medium rounded-full whitespace-nowrap transition-all duration-200 ${onDarkSection
+                  ? isActive
+                    ? "text-white bg-white/18 border border-white/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]"
+                    : "text-zinc-200 border border-transparent hover:text-white hover:bg-white/10"
+                  : isActive
                     ? "text-blue-700 bg-white/60 border border-white/75 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_1px_4px_rgba(15,23,42,0.08)]"
                     : "text-gray-800 border border-transparent hover:text-gray-950 hover:bg-white/45"
-                }`}
+                  }`}
               >
                 {item.label}
               </Link>
@@ -204,52 +212,57 @@ export function Navbar({ items = [], resumeUrl = "/resume", avatarUrl }: NavbarP
 
         {/* Desktop CTA */}
         <div className="hidden md:flex items-center md:gap-1.5 lg:gap-2 shrink-0">
-          <Link
-            href={resumeUrl}
-            className={`inline-flex items-center gap-1.5 px-2.5 lg:px-3.5 py-1.5 text-xs font-semibold rounded-full border whitespace-nowrap transition-all ${
-              onDarkSection
-                ? "border-white/22 text-zinc-100 bg-white/10 hover:bg-white/16"
-                : scrolled
-                ? "border-white/75 text-gray-900 bg-white/45 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] hover:bg-white/70"
-                : "border-gray-300 text-gray-800 bg-white hover:bg-slate-50 hover:border-gray-400"
-            }`}
-          >
-            <FileText className="w-3.5 h-3.5 text-blue-500" />
-            Resume
-          </Link>
-          <Link
-            href="/#contact"
-            onClick={(e) => handleAnchorClick(e, "/#contact")}
-            className="group inline-flex items-center gap-1 px-3 lg:px-4 py-1.5 text-xs font-semibold rounded-full bg-blue-600 text-white hover:bg-blue-700 whitespace-nowrap transition-all shadow-xs"
-          >
-            Connect
-            <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-          </Link>
+          {ui.nav_resume_visible && ui.nav_resume_label && (
+            <Link
+              href={resumeUrl}
+              className={`inline-flex items-center gap-1.5 px-2.5 lg:px-3.5 py-1.5 text-xs font-semibold rounded-full border whitespace-nowrap transition-all ${
+                onDarkSection
+                  ? "border-white/22 text-zinc-100 bg-white/10 hover:bg-white/16"
+                  : scrolled
+                  ? "border-white/75 text-gray-900 bg-white/45 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] hover:bg-white/70"
+                  : "border-gray-300 text-gray-800 bg-white hover:bg-slate-50 hover:border-gray-400"
+              }`}
+            >
+              <FileText className="w-3.5 h-3.5 text-blue-500" />
+              {ui.nav_resume_label}
+            </Link>
+          )}
+          {ui.nav_primary_cta_visible && ui.nav_primary_cta_label && (
+            <Link
+              href={ui.nav_primary_cta_link || "/#contact"}
+              onClick={(e) => handleAnchorClick(e, ui.nav_primary_cta_link || "/#contact")}
+              className="group inline-flex items-center gap-1 px-3 lg:px-4 py-1.5 text-xs font-semibold rounded-full bg-blue-600 text-white hover:bg-blue-700 whitespace-nowrap transition-all shadow-xs"
+            >
+              {ui.nav_primary_cta_label}
+              <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            </Link>
+          )}
         </div>
 
         {/* Mobile Actions */}
         <div className="flex md:hidden items-center gap-2 shrink-0">
-          <Link
-            href={resumeUrl}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-full border transition-all ${
-              onDarkSection
-                ? "border-white/20 bg-white/10 text-white"
-                : "border-blue-200 bg-blue-50 text-blue-700"
-            }`}
-            aria-label="View Resume"
-          >
-            <FileText className="w-3.5 h-3.5 shrink-0" />
-            Resume
-          </Link>
+          {ui.nav_resume_visible && ui.nav_resume_label && (
+            <Link
+              href={resumeUrl}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-full border transition-all ${
+                onDarkSection
+                  ? "border-white/20 bg-white/10 text-white"
+                  : "border-blue-200 bg-blue-50 text-blue-700"
+              }`}
+              aria-label={`View ${ui.nav_resume_label}`}
+            >
+              <FileText className="w-3.5 h-3.5 shrink-0" />
+              {ui.nav_resume_label}
+            </Link>
+          )}
           <button
             type="button"
             suppressHydrationWarning
             onClick={() => setIsOpen(!isOpen)}
-            className={`p-2 rounded-full transition-colors ${
-              onDarkSection
-                ? "text-white hover:bg-white/10"
-                : "text-gray-700 hover:text-gray-900 hover:bg-gray-100"
-            }`}
+            className={`p-2 rounded-full transition-colors ${onDarkSection
+              ? "text-white hover:bg-white/10"
+              : "text-gray-700 hover:text-gray-900 hover:bg-gray-100"
+              }`}
             aria-label="Toggle navigation menu"
             aria-expanded={isOpen}
           >
@@ -270,9 +283,8 @@ export function Navbar({ items = [], resumeUrl = "/resume", avatarUrl }: NavbarP
       {/* Mobile Drawer */}
       {isOpen && (
         <div
-          className={`relative z-50 md:hidden pointer-events-auto bg-white/75 backdrop-blur-xl border border-white/75 shadow-[inset_0_1px_1px_rgba(255,255,255,0.95),0_16px_40px_-12px_rgba(15,23,42,0.2)] text-gray-900 px-4 pt-3 pb-6 ${
-            isCapsule ? "mt-2 max-w-6xl mx-auto rounded-2xl" : "mx-3 mt-1 rounded-2xl"
-          }`}
+          className={`relative z-50 md:hidden pointer-events-auto bg-white/75 backdrop-blur-xl border border-white/75 shadow-[inset_0_1px_1px_rgba(255,255,255,0.95),0_16px_40px_-12px_rgba(15,23,42,0.2)] text-gray-900 px-4 pt-3 pb-6 ${isCapsule ? "mt-2 max-w-6xl mx-auto rounded-2xl" : "mx-3 mt-1 rounded-2xl"
+            }`}
         >
           <div className="flex flex-col gap-1">
             {navItems.map((item) => (
@@ -286,21 +298,25 @@ export function Navbar({ items = [], resumeUrl = "/resume", avatarUrl }: NavbarP
               </Link>
             ))}
             <div className="pt-3 mt-2 border-t border-gray-100 flex flex-col gap-2">
-              <Link
-                href={resumeUrl}
-                onClick={() => setIsOpen(false)}
-                className="w-full flex items-center justify-center gap-2 py-3 text-sm font-semibold rounded-full border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 transition-colors"
-              >
-                <FileText className="w-4 h-4 text-blue-600" />
-                View &amp; Download Resume
-              </Link>
-              <Link
-                href="/#contact"
-                onClick={(e) => handleAnchorClick(e, "/#contact")}
-                className="w-full text-center py-3 text-sm font-semibold rounded-full bg-blue-600 text-white hover:bg-blue-700 transition-colors"
-              >
-                Get in Touch
-              </Link>
+              {ui.nav_resume_visible && ui.mobile_resume_label && (
+                <Link
+                  href={resumeUrl}
+                  onClick={() => setIsOpen(false)}
+                  className="w-full flex items-center justify-center gap-2 py-3 text-sm font-semibold rounded-full border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 transition-colors"
+                >
+                  <FileText className="w-4 h-4 text-blue-600" />
+                  {ui.mobile_resume_label}
+                </Link>
+              )}
+              {ui.nav_primary_cta_visible && ui.mobile_cta_label && (
+                <Link
+                  href={ui.mobile_cta_link || "/#contact"}
+                  onClick={(e) => handleAnchorClick(e, ui.mobile_cta_link || "/#contact")}
+                  className="w-full text-center py-3 text-sm font-semibold rounded-full bg-blue-600 text-white hover:bg-blue-700 transition-colors"
+                >
+                  {ui.mobile_cta_label}
+                </Link>
+              )}
             </div>
           </div>
         </div>

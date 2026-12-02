@@ -149,6 +149,8 @@ export default function AdminSkillsPage() {
       if (isNewCategory) {
         const res = await adminApi.createSkillCategory({
           name: categoryForm.name.trim(),
+          role_label: categoryForm.role_label?.trim() || "",
+          description: categoryForm.description?.trim() || "",
           display_order: categoryForm.display_order ?? categories.length + 1,
         });
         const newCat = (res as any)?.data || res;
@@ -165,6 +167,8 @@ export default function AdminSkillsPage() {
       } else {
         const res = await adminApi.updateSkillCategory(categoryForm.id!, {
           name: categoryForm.name.trim(),
+          role_label: categoryForm.role_label?.trim() || "",
+          description: categoryForm.description?.trim() || "",
           display_order: categoryForm.display_order,
         });
         const updatedCat = (res as any)?.data || res;
@@ -177,7 +181,7 @@ export default function AdminSkillsPage() {
         });
       }
       setCategoryModalOpen(false);
-      setCategoryForm({ name: "", display_order: 0 });
+      setCategoryForm({ name: "", role_label: "", description: "", display_order: 0 });
     } catch (err: any) {
       setMessage({ type: "error", text: err?.message || "Failed to save category." });
     } finally {
@@ -670,6 +674,32 @@ export default function AdminSkillsPage() {
                   value={categoryForm.name || ""}
                   onChange={(e) => setCategoryForm({ ...categoryForm, name: e.target.value })}
                   placeholder="e.g. Cloud & DevOps, Databases, NLP"
+                  className="w-full px-3 py-2 text-sm rounded-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold text-gray-800 mb-1">
+                  Domain Role Tag
+                </label>
+                <input
+                  type="text"
+                  value={categoryForm.role_label || ""}
+                  onChange={(e) => setCategoryForm({ ...categoryForm, role_label: e.target.value })}
+                  placeholder="e.g. LLM & Agent Systems"
+                  className="w-full px-3 py-2 text-sm rounded-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold text-gray-800 mb-1">
+                  Domain Summary
+                </label>
+                <textarea
+                  rows={2}
+                  value={categoryForm.description || ""}
+                  onChange={(e) => setCategoryForm({ ...categoryForm, description: e.target.value })}
+                  placeholder="Brief engineering summary rendered under this domain heading..."
                   className="w-full px-3 py-2 text-sm rounded-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
                 />
               </div>

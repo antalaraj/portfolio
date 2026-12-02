@@ -3,6 +3,7 @@ import { Mail } from "lucide-react";
 import { GithubIcon, LinkedinIcon } from "@/components/ui/Icons";
 import { AdminFooterLink } from "@/components/public/AdminFooterLink";
 import { FooterSetting, NavigationItem, Profile } from "@/types";
+import { computeInitials, resolveFooterUiConfig } from "@/lib/siteContent";
 
 interface FooterProps {
   setting?: FooterSetting;
@@ -15,13 +16,8 @@ export function Footer({ setting, profile }: FooterProps) {
 
   const currentYear = new Date().getFullYear();
   const fullName = profile?.full_name || "Raj Antala";
-  const initials = fullName
-    .split(" ")
-    .filter(Boolean)
-    .map((n) => n[0])
-    .join("")
-    .toUpperCase()
-    .slice(0, 2);
+  const initials = computeInitials(fullName);
+  const footerUi = resolveFooterUiConfig(setting);
 
   const description =
     setting?.description ||
@@ -49,16 +45,8 @@ export function Footer({ setting, profile }: FooterProps) {
 
   const emailHref = rawEmail ? `mailto:${rawEmail.replace(/^mailto:/, "")}` : "";
 
-  const footerNav = [
-    { label: "About", href: "/#about" },
-    { label: "Skills", href: "/#skills" },
-    { label: "Projects", href: "/#projects" },
-    { label: "Experience", href: "/#experience" },
-    { label: "Education", href: "/#education" },
-    { label: "Contact", href: "/#contact" },
-    { label: "Resume", href: "/resume" },
-    { label: "All Projects", href: "/projects" },
-  ];
+  const navLinks = footerUi.nav_links;
+  const moreLinks = footerUi.more_links;
 
   return (
     <footer className="below-fold-auto bg-white border-t border-gray-100">
@@ -116,12 +104,16 @@ export function Footer({ setting, profile }: FooterProps) {
 
           {/* Navigation */}
           <div className="md:col-span-3">
-            <div className="text-xs font-bold uppercase tracking-widest text-gray-900 mb-5">Navigation</div>
+            <div className="text-xs font-bold uppercase tracking-widest text-gray-900 mb-5">
+              {footerUi.nav_heading}
+            </div>
             <ul className="space-y-3">
-              {footerNav.slice(0, 5).map((item) => (
-                <li key={item.label}>
+              {navLinks.map((item, idx) => (
+                <li key={`${item.label}-${idx}`}>
                   <Link
                     href={item.href}
+                    target={item.is_external ? "_blank" : undefined}
+                    rel={item.is_external ? "noopener noreferrer" : undefined}
                     className="text-sm text-slate-600 hover:text-blue-600 transition-colors inline-flex items-center gap-1 group"
                   >
                     {item.label}
@@ -132,12 +124,16 @@ export function Footer({ setting, profile }: FooterProps) {
           </div>
 
           <div className="md:col-span-4">
-            <div className="text-xs font-bold uppercase tracking-widest text-gray-900 mb-5">More</div>
+            <div className="text-xs font-bold uppercase tracking-widest text-gray-900 mb-5">
+              {footerUi.more_heading}
+            </div>
             <ul className="space-y-3">
-              {footerNav.slice(5).map((item) => (
-                <li key={item.label}>
+              {moreLinks.map((item, idx) => (
+                <li key={`${item.label}-${idx}`}>
                   <Link
                     href={item.href}
+                    target={item.is_external ? "_blank" : undefined}
+                    rel={item.is_external ? "noopener noreferrer" : undefined}
                     className="text-sm text-slate-600 hover:text-blue-600 transition-colors"
                   >
                     {item.label}
@@ -154,9 +150,13 @@ export function Footer({ setting, profile }: FooterProps) {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="text-xs text-slate-600">{copyright}</div>
           <div className="flex items-center gap-3 text-xs text-slate-600">
-            <span>Built with Next.js, Django &amp; Neon PostgreSQL</span>
-            <span className="text-slate-300" aria-hidden="true">·</span>
-            <AdminFooterLink />
+            {footerUi.built_with_text && <span>{footerUi.built_with_text}</span>}
+            {footerUi.built_with_text && footerUi.show_admin_link && (
+              <span className="text-slate-300" aria-hidden="true">·</span>
+            )}
+            {footerUi.show_admin_link && (
+              <AdminFooterLink label={footerUi.admin_link_label} />
+            )}
           </div>
         </div>
       </div>

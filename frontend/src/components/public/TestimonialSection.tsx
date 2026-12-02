@@ -1,25 +1,30 @@
 import { Quote } from "lucide-react";
 import { Testimonial } from "@/types";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
+import { DEFAULT_SECTION_COPY, strVal } from "@/lib/siteContent";
 
 interface TestimonialSectionProps {
   items: Testimonial[];
   title?: string;
   subtitle?: string;
+  config?: Record<string, unknown>;
 }
 
 export function TestimonialSection({
   items,
-  title = "Endorsements & Recommendations",
-  subtitle = "Feedback from engineering leads, research mentors, and colleagues.",
+  title = DEFAULT_SECTION_COPY.testimonials.title,
+  subtitle = DEFAULT_SECTION_COPY.testimonials.subtitle,
+  config = {},
 }: TestimonialSectionProps) {
   if (!items || items.length === 0) return null;
+
+  const eyebrowText = strVal(config.eyebrow_text, DEFAULT_SECTION_COPY.testimonials.eyebrow_text);
 
   return (
     <section id="testimonials" className="py-20 md:py-28 bg-white border-b border-gray-100 scroll-mt-20">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <ScrollReveal direction="up" className="max-w-2xl mb-14">
-          <span className="eyebrow-pill">Testimonials</span>
+          <span className="eyebrow-pill">{eyebrowText}</span>
           <h2 className="heading-section text-gray-900">{title}</h2>
           <p className="mt-4 text-slate-600 text-base leading-relaxed">{subtitle}</p>
         </ScrollReveal>

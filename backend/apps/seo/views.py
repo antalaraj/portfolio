@@ -2,6 +2,7 @@ from rest_framework import serializers, views, viewsets, status
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny
 from apps.core.permissions import IsSuperAdminUser
+from apps.core.sanitizers import sanitize_rich_text, validate_safe_link
 from .models import SEOMetadata
 
 class SEOMetadataSerializer(serializers.ModelSerializer):
@@ -13,6 +14,18 @@ class SEOMetadataSerializer(serializers.ModelSerializer):
             'og_image_url', 'robots_directive', 'created_at', 'updated_at'
         ]
         read_only_fields = ['id', 'created_at', 'updated_at']
+
+    def validate(self, attrs):
+        for field in [
+            'page_identifier', 'title', 'meta_description', 'keywords',
+            'og_title', 'og_description', 'robots_directive'
+        ]:
+            if field in attrs and isinstance(attrs[field], str):
+                attrs[field] = sanitize_rich_text(attrs[field])
+        for url_field in ['canonical_url', 'og_image_url']:
+            if url_field in attrs:
+                attrs[url_field] = validate_safe_link(attrs[url_field], url_field)
+        return attrs
 
 class PublicSEOView(views.APIView):
     permission_classes = [AllowAny]

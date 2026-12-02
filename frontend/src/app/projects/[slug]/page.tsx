@@ -15,12 +15,16 @@ import {
   isRealProjectImageUrl,
   mergeProjectsWithFallback,
 } from "@/lib/projectData";
+import { resolveSiteUiContent } from "@/lib/siteContent";
 import {
   FALLBACK_PROFILE,
   FALLBACK_PROJECTS,
   FALLBACK_NAV,
   FALLBACK_FOOTER,
 } from "@/data/fallbackPortfolio";
+
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 interface ProjectDetailPageProps {
   params: Promise<{ slug: string }>;
@@ -30,12 +34,16 @@ export async function generateMetadata({
   params,
 }: ProjectDetailPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const apiProject = await publicApi.getProjectBySlug(slug).catch(() => null);
+  const [apiProject, seoGlobal] = await Promise.all([
+    publicApi.getProjectBySlug(slug).catch(() => null),
+    publicApi.getSEO("projects").catch(() => null),
+  ]);
   const rawProject = apiProject || FALLBACK_PROJECTS.find((p) => p.slug === slug) || null;
+  const brandTitle = seoGlobal?.title?.split("|")?.[0]?.trim() || "Raj Antala";
 
   if (!rawProject) {
     return {
-      title: "Project Not Found | Raj Antala",
+      title: `Project Not Found | ${brandTitle}`,
     };
   }
 
@@ -45,11 +53,11 @@ export async function generateMetadata({
   const techNames = (project.technologies || []).map((t) => t.name);
 
   return {
-    title: `${project.title} | Case Study — Raj Antala`,
+    title: `${project.title} | Case Study — ${brandTitle}`,
     description,
-    keywords: ["Raj Antala", project.title, spec.category, ...techNames],
+    keywords: [brandTitle, project.title, spec.category, ...techNames],
     openGraph: {
-      title: `${project.title} — ${spec.category} | Raj Antala`,
+      title: `${project.title} — ${spec.category} | ${brandTitle}`,
       description,
       type: "article",
     },
@@ -59,12 +67,13 @@ export async function generateMetadata({
 export default async function ProjectDetailPage({ params }: ProjectDetailPageProps) {
   const { slug } = await params;
 
-  const [apiProject, allProjects, profile, navItems, footerSetting] = await Promise.all([
+  const [apiProject, allProjects, profile, navItems, footerSetting, siteSettings] = await Promise.all([
     publicApi.getProjectBySlug(slug).catch(() => null),
     publicApi.getProjects().catch(() => [] as Project[]),
     publicApi.getProfile().catch(() => FALLBACK_PROFILE),
     publicApi.getNavigation("header").catch(() => FALLBACK_NAV),
     publicApi.getFooter().catch(() => FALLBACK_FOOTER),
+    publicApi.getSettings().catch(() => null),
   ]);
 
   const resolvedList = mergeProjectsWithFallback(allProjects, FALLBACK_PROJECTS);
@@ -75,6 +84,7 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
     notFound();
   }
 
+  const ui = resolveSiteUiContent(siteSettings?.ui_content);
   const currentIdx = resolvedList.findIndex((p) => p.slug === project.slug);
   const prevProject = currentIdx > 0 ? resolvedList[currentIdx - 1] : null;
   const nextProject =
@@ -88,7 +98,13 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
 
   return (
     <div className="min-h-screen bg-white text-gray-900 flex flex-col">
-      <Navbar items={navItems} resumeUrl="/resume" avatarUrl={profile.avatar_url} />
+      <Navbar
+        items={navItems}
+        resumeUrl="/resume"
+        avatarUrl={profile.avatar_url}
+        profileName={profile.full_name}
+        uiContent={ui}
+      />
 
       <main className="flex-1 pt-24 pb-20 sm:pt-32 sm:pb-24 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
         <div className="mb-7">
@@ -97,7 +113,7 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
             className="inline-flex items-center text-xs font-semibold text-slate-600 hover:text-blue-600 transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5 mr-1.5" />
-            Back to All Projects
+            {ui.case_back_label}
           </Link>
         </div>
 
@@ -124,7 +140,7 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
                 rel="noopener noreferrer"
                 className="group btn-primary text-xs px-5 py-2.5"
               >
-                View Live Application
+                {ui.case_live_label}
                 <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </a>
             )}
@@ -137,7 +153,7 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
                 className="group btn-secondary text-xs px-5 py-2.5"
               >
                 <GithubIcon className="w-3.5 h-3.5" />
-                View Source on GitHub
+                {ui.case_github_label}
                 <ArrowUpRight className="w-3 h-3 opacity-70 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </a>
             )}
@@ -158,7 +174,13 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
 
         {/* Interactive Engineering Architecture Diagram */}
         <section className="mt-8" aria-label="System Architecture">
-          <ProjectArchitectureStage project={project} spec={spec} variant="case-study" />
+          <ProjectArchitectureStage
+            project={project}
+            spec={spec}
+            variant="case-study"
+            architectureLabel={ui.case_architecture_label}
+            architectureHint={ui.case_architecture_hint}
+          />
         </section>
 
         {/* Structured Engineering Breakdown */}
@@ -167,7 +189,7 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
           <div className="lg:col-span-8 space-y-8">
             <section className="pb-6 border-b border-gray-200">
               <div className="text-xs font-mono-tech uppercase tracking-widest text-blue-600 font-semibold mb-2">
-                01 · Problem Statement
+                {ui.case_problem_heading}
               </div>
               <p className="text-sm sm:text-base text-gray-800 leading-relaxed">{spec.problem}</p>
               {parsed.overview.length > 0 && (
@@ -181,7 +203,7 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
 
             <section className="pb-6 border-b border-gray-200">
               <div className="text-xs font-mono-tech uppercase tracking-widest text-blue-600 font-semibold mb-2">
-                02 · Solution &amp; System Contribution
+                {ui.case_solution_heading}
               </div>
               <p className="text-sm sm:text-base text-gray-800 leading-relaxed">{spec.solution}</p>
               <p className="mt-3 text-sm text-slate-600 leading-relaxed">{spec.contribution}</p>
@@ -190,7 +212,7 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
             {parsed.features.length > 0 && (
               <section className="pb-6 border-b border-gray-200">
                 <div className="text-xs font-mono-tech uppercase tracking-widest text-blue-600 font-semibold mb-3">
-                  03 · Key Capabilities
+                  {ui.case_features_heading}
                 </div>
                 <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {parsed.features.map((feat, i) => (
@@ -220,7 +242,7 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
             <div className="rounded-2xl bg-[#FAFAFB] double-bezel p-5 space-y-4">
               <div className="flex items-center gap-2 text-xs font-mono-tech uppercase tracking-widest text-gray-900 font-bold">
                 <Layers className="w-4 h-4 text-blue-600" />
-                <span>Technical Stack</span>
+                <span>{ui.case_stack_heading}</span>
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {project.technologies?.map((tech) => (
@@ -248,7 +270,7 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
             {spec.outcomes.length > 0 && (
               <div className="rounded-2xl bg-white double-bezel p-5 space-y-3">
                 <div className="text-xs font-mono-tech uppercase tracking-widest text-gray-900 font-bold">
-                  Implementation Notes
+                  {ui.case_notes_heading}
                 </div>
                 <ul className="space-y-2 text-xs text-slate-600 leading-relaxed">
                   {spec.outcomes.map((item, i) => (
@@ -266,7 +288,7 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
         {/* Uploaded Gallery Screenshots if present */}
         {project.gallery_images && project.gallery_images.length > 0 && (
           <section className="mt-12 pt-8 border-t border-gray-200">
-            <h2 className="text-xl font-bold text-gray-950 mb-4">Screenshots &amp; Media</h2>
+            <h2 className="text-xl font-bold text-gray-950 mb-4">{ui.case_gallery_heading}</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {project.gallery_images.map((img) => (
                 <div key={img.id} className="rounded-xl overflow-hidden double-bezel">
@@ -300,7 +322,7 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
               >
                 <div className="inline-flex items-center gap-1.5 text-[11px] font-mono-tech uppercase tracking-wider text-slate-500">
                   <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-0.5" />
-                  Previous Case Study
+                  {ui.case_prev_label}
                 </div>
                 <div className="mt-1.5 text-base font-bold text-gray-950 group-hover:text-blue-600 transition-colors">
                   {prevProject.title}
@@ -316,7 +338,7 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
                 className="group rounded-2xl bg-[#FAFAFB] double-bezel p-5 hover:bg-white hover:border-blue-200 transition-all sm:text-right"
               >
                 <div className="inline-flex items-center gap-1.5 text-[11px] font-mono-tech uppercase tracking-wider text-slate-500">
-                  Next Case Study
+                  {ui.case_next_label}
                   <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
                 </div>
                 <div className="mt-1.5 text-base font-bold text-gray-950 group-hover:text-blue-600 transition-colors">

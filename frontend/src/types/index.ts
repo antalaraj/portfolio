@@ -64,6 +64,26 @@ export interface ProjectGalleryImage {
   display_order: number;
 }
 
+export interface ArchitectureNodeInput {
+  id: string;
+  layer: string;
+  title: string;
+  detail: string;
+  tags: string[];
+}
+
+export interface ProjectCaseStudyData {
+  category?: string;
+  domain_slug?: 'genai-agents' | 'computer-vision' | 'ml-data' | 'fullstack';
+  stripe?: string;
+  problem?: string;
+  solution?: string;
+  architecture_summary?: string;
+  contribution?: string;
+  outcomes?: string[];
+  nodes?: ArchitectureNodeInput[];
+}
+
 export interface Project {
   id: string;
   title: string;
@@ -77,6 +97,7 @@ export interface Project {
   technology_ids?: string[];
   gallery_images?: ProjectGalleryImage[];
   is_featured: boolean;
+  case_study_data?: ProjectCaseStudyData;
   display_order: number;
   status: 'draft' | 'published' | 'archived';
   published_at?: string;
@@ -97,6 +118,8 @@ export interface SkillCategory {
   id: string;
   name: string;
   slug: string;
+  role_label?: string;
+  description?: string;
   display_order?: number;
   skills?: Skill[];
   skills_count?: number;
@@ -174,6 +197,7 @@ export interface FooterSetting {
   copyright_text: string;
   is_visible: boolean;
   social_links: SocialLink[];
+  ui_config?: Record<string, any>;
   contact_email?: string;
   github_url?: string;
   linkedin_url?: string;
@@ -183,7 +207,9 @@ export interface SiteSetting {
   site_title: string;
   primary_email: string;
   maintenance_mode: boolean;
+  analytics_enabled?: boolean;
   resume_download_enabled: boolean;
+  ui_content?: Record<string, any>;
 }
 
 export interface SEOMetadata {

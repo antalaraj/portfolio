@@ -174,3 +174,63 @@ class PortfolioAPITests(TestCase):
                 good_res = self.client.post('/api/v1/admin/media/upload/', {'file': png_file})
                 self.assertEqual(good_res.status_code, status.HTTP_201_CREATED)
                 self.assertTrue(good_res.data['data']['file_url'].startswith('/media/uploads/'))
+
+    def test_cms_sanitization_and_safe_link_validation(self):
+        self.client.force_authenticate(user=self.admin)
+
+        # Script injection is stripped from PageSection config_data
+        sec_res = self.client.patch(
+            f'/api/v1/admin/sections/{self.section1.id}/',
+            {
+                'title': 'Hero <script>alert(1)</script>',
+                'config_data': {
+                    'headline_line_1': 'Building <img src=x onerror=alert(1)> Systems.',
+                    'cta_primary_link': '/#projects',
+                },
+            },
+            format='json',
+        )
+        self.assertEqual(sec_res.status_code, status.HTTP_200_OK)
+        self.assertNotIn('<script', sec_res.data['data']['title'].lower())
+        self.assertNotIn('onerror=', sec_res.data['data']['config_data']['headline_line_1'].lower())
+
+        # Unsafe javascript: link is rejected in section config_data and navigation
+        bad_sec = self.client.patch(
+            f'/api/v1/admin/sections/{self.section1.id}/',
+            {'config_data': {'cta_primary_link': 'javascript:alert(1)'}},
+            format='json',
+        )
+        self.assertEqual(bad_sec.status_code, status.HTTP_400_BAD_REQUEST)
+
+        bad_nav = self.client.post(
+            '/api/v1/admin/navigation/',
+            {'label': 'Bad', 'destination': 'javascript:alert(1)', 'menu_location': 'header'},
+            format='json',
+        )
+        self.assertEqual(bad_nav.status_code, status.HTTP_400_BAD_REQUEST)
+
+        # SiteSetting ui_content and FooterSetting ui_config persist & expose cleanly publicly
+        set_res = self.client.patch(
+            '/api/v1/admin/settings/',
+            {'ui_content': {'nav_primary_cta_label': 'Hire Me <script>bad()</script>'}},
+            format='json',
+        )
+        self.assertEqual(set_res.status_code, status.HTTP_200_OK)
+        pub_set = self.client.get('/api/v1/public/settings/')
+        self.assertEqual(pub_set.status_code, status.HTTP_200_OK)
+        self.assertEqual(pub_set.data['data']['ui_content']['nav_primary_cta_label'], 'Hire Me ')
+
+        # SkillCategory role_label and description persist and serialize publicly
+        cat_res = self.client.post(
+            '/api/v1/admin/skill-categories/',
+            {
+                'name': 'Robotics Systems',
+                'role_label': 'Embedded AI',
+                'description': 'Real-time control loops.',
+                'display_order': 10,
+            },
+            format='json',
+        )
+        self.assertEqual(cat_res.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(cat_res.data['role_label'], 'Embedded AI')
+        self.assertEqual(cat_res.data['description'], 'Real-time control loops.')

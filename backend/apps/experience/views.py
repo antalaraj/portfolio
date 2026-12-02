@@ -2,6 +2,7 @@ from rest_framework import serializers, views, viewsets
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny
 from apps.core.permissions import IsSuperAdminUser
+from apps.core.sanitizers import sanitize_json_payload, sanitize_rich_text
 from apps.core.models import PublishableStatus
 from .models import Experience
 
@@ -24,6 +25,11 @@ class ExperienceSerializer(serializers.ModelSerializer):
             attrs['end_date'] = None
         elif start_date and end_date and end_date < start_date:
             raise serializers.ValidationError({'end_date': 'End date cannot be earlier than start date.'})
+        for field in ['company', 'job_title', 'location', 'description']:
+            if field in attrs and isinstance(attrs[field], str):
+                attrs[field] = sanitize_rich_text(attrs[field])
+        if 'responsibilities' in attrs and attrs['responsibilities'] is not None:
+            attrs['responsibilities'] = sanitize_json_payload(attrs['responsibilities'])
         return attrs
 
 class PublicExperienceView(views.APIView):

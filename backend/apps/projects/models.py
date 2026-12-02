@@ -21,6 +21,7 @@ class Project(PublishableModel):
     live_demo_url = models.URLField(blank=True)
     technologies = models.ManyToManyField(TechTag, related_name='projects', blank=True)
     is_featured = models.BooleanField(default=False, db_index=True)
+    case_study_data = models.JSONField(default=dict, blank=True)
 
     def __str__(self):
         return self.title

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
   Layers,
+  SlidersHorizontal,
   User,
   UserCheck,
   FileText,
@@ -33,6 +34,7 @@ export function AdminSidebar({ onCloseMobile }: AdminSidebarProps) {
 
   const navItems = [
     { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
+    { label: "Website Content", href: "/admin/content", icon: SlidersHorizontal },
     { label: "Website Builder", href: "/admin/builder", icon: Layers },
     { label: "Profile", href: "/admin/profile", icon: User },
     { label: "Resume Upload", href: "/admin/resume", icon: FileText },

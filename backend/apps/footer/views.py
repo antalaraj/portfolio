@@ -2,6 +2,7 @@ from rest_framework import serializers, views, status
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny
 from apps.core.permissions import IsSuperAdminUser
+from apps.core.sanitizers import sanitize_json_payload, sanitize_rich_text
 from apps.profiles.models import Profile
 from .models import FooterSetting
 
@@ -31,10 +32,23 @@ class FooterSettingSerializer(serializers.ModelSerializer):
         model = FooterSetting
         fields = [
             'id', 'description', 'copyright_text', 'is_visible',
-            'social_links', 'contact_email', 'github_url', 'linkedin_url',
+            'social_links', 'ui_config', 'contact_email', 'github_url', 'linkedin_url',
             'created_at', 'updated_at'
         ]
         read_only_fields = ['id', 'contact_email', 'github_url', 'linkedin_url', 'created_at', 'updated_at']
+
+    def validate_description(self, value):
+        return sanitize_rich_text(value)
+
+    def validate_copyright_text(self, value):
+        return sanitize_rich_text(value)
+
+    def validate_ui_config(self, value):
+        if value is None:
+            return {}
+        if not isinstance(value, dict):
+            raise serializers.ValidationError('ui_config must be a JSON object.')
+        return sanitize_json_payload(value)
 
     def get_contact_email(self, obj):
         prof = Profile.objects.first()

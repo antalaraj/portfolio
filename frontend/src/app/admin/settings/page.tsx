@@ -116,15 +116,22 @@ export default function AdminSettingsPage() {
 
   return (
     <div className="space-y-8 max-w-4xl pb-12">
-      {/* Page Title Header */}
-      <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-2xs">
-        <h2 className="text-xl font-bold text-gray-900 tracking-tight flex items-center gap-2">
-          <Settings className="w-5 h-5 text-blue-600" />
-          System & Account Settings
-        </h2>
-        <p className="text-xs text-slate-500 mt-1">
-          Manage website operational configurations, communication preferences, and admin credentials.
-        </p>
+      <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-bold text-gray-900 tracking-tight flex items-center gap-2">
+            <Settings className="w-5 h-5 text-blue-600" />
+            System &amp; Account Settings
+          </h2>
+          <p className="text-xs text-slate-500 mt-1">
+            Manage website operational configurations, communication preferences, and admin credentials.
+          </p>
+        </div>
+        <a
+          href="/admin/content"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-md border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 whitespace-nowrap"
+        >
+          Open Website Content CMS &rarr;
+        </a>
       </div>
 
       {/* SECTION 1: GLOBAL WEBSITE SETTINGS */}

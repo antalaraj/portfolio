@@ -140,6 +140,13 @@ export default function WebsiteBuilderPage() {
 
         <div className="flex items-center gap-2">
           <a
+            href="/admin/content"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-md border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 transition-colors shadow-2xs"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-blue-600" />
+            Full Content CMS
+          </a>
+          <a
             href="/"
             target="_blank"
             className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-md border border-gray-300 text-slate-700 bg-white hover:bg-slate-50 transition-colors shadow-2xs"
@@ -165,11 +172,10 @@ export default function WebsiteBuilderPage() {
       {/* Status Notifications */}
       {message && (
         <div
-          className={`p-4 rounded-md text-xs flex items-center justify-between ${
-            message.type === "success"
-              ? "bg-emerald-50 border border-emerald-200 text-emerald-800"
-              : "bg-rose-50 border border-rose-200 text-rose-800"
-          }`}
+          className={`p-4 rounded-md text-xs flex items-center justify-between ${message.type === "success"
+            ? "bg-emerald-50 border border-emerald-200 text-emerald-800"
+            : "bg-rose-50 border border-rose-200 text-rose-800"
+            }`}
         >
           <div className="flex items-center gap-2">
             {message.type === "success" ? (
@@ -209,9 +215,8 @@ export default function WebsiteBuilderPage() {
             {sections.map((section, idx) => (
               <div
                 key={section.id}
-                className={`p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors ${
-                  section.is_active ? "bg-white hover:bg-slate-50/50" : "bg-slate-50 opacity-60"
-                }`}
+                className={`p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors ${section.is_active ? "bg-white hover:bg-slate-50/50" : "bg-slate-50 opacity-60"
+                  }`}
               >
                 {/* Section Info */}
                 <div className="flex items-center gap-4">
@@ -270,11 +275,10 @@ export default function WebsiteBuilderPage() {
 
                   <button
                     onClick={() => toggleActive(section)}
-                    className={`p-1.5 rounded border transition-colors ${
-                      section.is_active
-                        ? "border-gray-200 text-slate-600 hover:text-rose-600 hover:bg-rose-50"
-                        : "border-emerald-200 text-emerald-600 hover:bg-emerald-50"
-                    }`}
+                    className={`p-1.5 rounded border transition-colors ${section.is_active
+                      ? "border-gray-200 text-slate-600 hover:text-rose-600 hover:bg-rose-50"
+                      : "border-emerald-200 text-emerald-600 hover:bg-emerald-50"
+                      }`}
                     title={section.is_active ? "Hide section from public site" : "Show section on public site"}
                   >
                     {section.is_active ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}

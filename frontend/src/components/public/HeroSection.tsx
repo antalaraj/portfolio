@@ -7,27 +7,27 @@ import { Mail, Download, Sparkles, ArrowDown, FileText } from "lucide-react";
 import { GithubIcon, LinkedinIcon } from "@/components/ui/Icons";
 import { Profile } from "@/types";
 import { resolveMediaUrl } from "@/lib/utils";
+import { resolveHeroPresentation } from "@/lib/siteContent";
 import { MagneticButton } from "@/components/ui/MagneticButton";
 
 interface HeroSectionProps {
   profile: Profile;
   config?: Record<string, unknown>;
+  resumeDownloadEnabled?: boolean;
 }
 
 const asStr = (val: unknown): string => (typeof val === "string" ? val : "");
 
-export function HeroSection({ profile, config = {} }: HeroSectionProps) {
+export function HeroSection({
+  profile,
+  config = {},
+  resumeDownloadEnabled = true,
+}: HeroSectionProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const imageWrapRef = useRef<HTMLDivElement>(null);
   const imageInnerRef = useRef<HTMLDivElement>(null);
 
-  const badgeText =
-    asStr(config.badge_text) ||
-    profile.availability_status ||
-    "Open to AI Engineering & Data Science Opportunities";
-
-  const ctaPrimary = asStr(config.cta_primary_label) || "Explore Projects";
-  const ctaPrimaryLink = asStr(config.cta_primary_link) || "/#projects";
+  const hero = resolveHeroPresentation(profile, config);
 
   const resumeDownloadUrl = resolveMediaUrl(
     profile.resume_file_url && profile.resume_file_url !== "/resume"
@@ -49,12 +49,8 @@ export function HeroSection({ profile, config = {} }: HeroSectionProps) {
   const experienceBadgeSubtitle =
     profile.experience_badge_subtitle || asStr(config.experience_badge_subtitle) || "";
 
-  const displayName =
-    profile.full_name === "Antala Raj" ? "Raj Antala" : profile.full_name || "Raj Antala";
-
-  const shortIntro =
-    asStr(config.hero_bio) ||
-    "I build intelligent applications, agentic workflows, RAG-powered systems, and data-driven solutions across full-stack AI.";
+  const displayName = hero.displayName;
+  const shortIntro = hero.shortIntro;
 
   // Deferred desktop-only scroll parallax so mobile initial FCP/LCP runs 0 KB GSAP
   useEffect(() => {
@@ -128,25 +124,24 @@ export function HeroSection({ profile, config = {} }: HeroSectionProps) {
     }
   };
 
-  const line1Tokens = "Building Intelligent Systems.".split(/(\s+)/);
-  const line2Tokens = "Engineering What's Next.".split(/(\s+)/);
+  const line1Tokens = hero.line1.split(/(\s+)/);
+  const line2Tokens = hero.line2.split(/(\s+)/);
 
   const renderTokens = (tokens: string[]) =>
     tokens.map((token, idx) => {
       if (/^\s+$/.test(token)) return <span key={idx}>{token}</span>;
-      const clean = token.replace(/[.,']/g, "");
-      const accent = clean === "Intelligent" || clean === "Next";
+      const clean = token.replace(/[.,'!?:;"()]/g, "").toLowerCase();
+      const accent = hero.accentSet.has(clean);
       return (
         <span
           key={idx}
           className="inline-block overflow-hidden align-bottom pt-[0.04em] -mt-[0.04em] pb-[0.2em] -mb-[0.2em]"
         >
           <span
-            className={`inline-block hero-word-in ${
-              accent
-                ? "bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent"
-                : ""
-            }`}
+            className={`inline-block hero-word-in ${accent
+              ? "bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent"
+              : ""
+              }`}
             style={{ animationDelay: `${idx * 14}ms` }}
           >
             {token}
@@ -225,24 +220,34 @@ export function HeroSection({ profile, config = {} }: HeroSectionProps) {
 
           {/* Editorial Content Column (Second on mobile, Left on desktop) */}
           <div className="min-w-0 order-2 lg:order-1 text-center lg:text-left">
-            <div className="inline-flex items-center gap-2 px-3 py-1 mb-3.5 sm:mb-4 rounded-full bg-[#F5F5F7] border border-gray-200/80 text-xs font-medium text-slate-700">
-              <span className="inline-flex rounded-full h-2 w-2 bg-emerald-500 ring-4 ring-emerald-500/15" />
-              <span>{badgeText}</span>
-            </div>
+            {hero.showAvailabilityBadge && hero.badgeText && (
+              <div className="inline-flex items-center gap-2 px-3 py-1 mb-3.5 sm:mb-4 rounded-full bg-[#F5F5F7] border border-gray-200/80 text-xs font-medium text-slate-700">
+                <span className="inline-flex rounded-full h-2 w-2 bg-emerald-500 ring-4 ring-emerald-500/15" />
+                <span>{hero.badgeText}</span>
+              </div>
+            )}
 
             <div className="flex flex-wrap items-center justify-center lg:justify-start gap-x-2.5 gap-y-1">
               <span className="text-base sm:text-lg font-semibold tracking-tight text-blue-600">
                 {displayName}
               </span>
-              <span className="text-slate-300" aria-hidden="true">•</span>
-              <p className="text-[11px] sm:text-xs font-mono-tech font-medium uppercase tracking-[0.12em] text-slate-600">
-                AI Engineer · GenAI · Agentic AI · ML
-              </p>
+              {hero.roleTagline && (
+                <>
+                  <span className="text-slate-300" aria-hidden="true">•</span>
+                  <p className="text-[11px] sm:text-xs font-mono-tech font-medium uppercase tracking-[0.12em] text-slate-600">
+                    {hero.roleTagline}
+                  </p>
+                </>
+              )}
             </div>
 
             <h1 className="mt-2.5 sm:mt-3 heading-hero text-gray-950">
-              <span className="block lg:whitespace-nowrap">{renderTokens(line1Tokens)}</span>
-              <span className="block lg:whitespace-nowrap">{renderTokens(line2Tokens)}</span>
+              {hero.line1 && (
+                <span className="block lg:whitespace-nowrap">{renderTokens(line1Tokens)}</span>
+              )}
+              {hero.line2 && (
+                <span className="block lg:whitespace-nowrap">{renderTokens(line2Tokens)}</span>
+              )}
             </h1>
 
             <p className="mt-3.5 sm:mt-4 text-sm sm:text-base lg:text-[17px] text-slate-600 leading-relaxed max-w-xl mx-auto lg:mx-0">
@@ -251,80 +256,90 @@ export function HeroSection({ profile, config = {} }: HeroSectionProps) {
 
             {/* Primary Actions */}
             <div className="mt-5 sm:mt-6 flex flex-wrap items-center gap-2.5 sm:gap-3 justify-center lg:justify-start">
-              <div>
-                <MagneticButton href={ctaPrimaryLink} className="btn-primary py-2.5 px-5">
-                  <Sparkles className="w-4 h-4" />
-                  {ctaPrimary}
-                </MagneticButton>
-              </div>
+              {hero.ctaPrimaryVisible && hero.ctaPrimaryLabel && (
+                <div>
+                  <MagneticButton href={hero.ctaPrimaryLink} className="btn-primary py-2.5 px-5">
+                    <Sparkles className="w-4 h-4" />
+                    {hero.ctaPrimaryLabel}
+                  </MagneticButton>
+                </div>
+              )}
 
-              <div>
-                <MagneticButton
-                  href={resumeDownloadUrl}
-                  download="Raj_Antala_Resume.pdf"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn-secondary py-2.5 px-5"
-                >
-                  <Download className="w-4 h-4 text-blue-600" />
-                  Download Resume
-                </MagneticButton>
-              </div>
-
-              <div>
-                <Link
-                  href="/resume"
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-600 hover:text-blue-600 transition-colors"
-                >
-                  <FileText className="w-3.5 h-3.5" />
-                  Preview CV
-                </Link>
-              </div>
-
-              <div
-                className="flex items-center gap-1.5 border-t sm:border-t-0 sm:border-l border-gray-200 pt-2.5 sm:pt-0 sm:pl-3 w-full sm:w-auto justify-center"
-              >
-                {profile.github_url && (
-                  <a
-                    href={profile.github_url}
+              {hero.ctaDownloadVisible && resumeDownloadEnabled && hero.ctaDownloadLabel && (
+                <div>
+                  <MagneticButton
+                    href={resumeDownloadUrl}
+                    download="Raj_Antala_Resume.pdf"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="p-2 text-slate-500 hover:text-gray-900 hover:bg-slate-100 rounded-full transition-colors"
-                    aria-label="GitHub Profile"
+                    className="btn-secondary py-2.5 px-5"
                   >
-                    <GithubIcon className="w-4 h-4 sm:w-5 sm:h-5" />
-                  </a>
-                )}
-                {profile.linkedin_url && (
-                  <a
-                    href={profile.linkedin_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="p-2 text-slate-500 hover:text-blue-600 hover:bg-slate-100 rounded-full transition-colors"
-                    aria-label="LinkedIn Profile"
+                    <Download className="w-4 h-4 text-blue-600" />
+                    {hero.ctaDownloadLabel}
+                  </MagneticButton>
+                </div>
+              )}
+
+              {hero.ctaPreviewVisible && hero.ctaPreviewLabel && (
+                <div>
+                  <Link
+                    href={hero.ctaPreviewLink}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-600 hover:text-blue-600 transition-colors"
                   >
-                    <LinkedinIcon className="w-4 h-4 sm:w-5 sm:h-5" />
-                  </a>
-                )}
-                {profile.email && (
-                  <a
-                    href={`mailto:${profile.email}`}
-                    className="p-2 text-slate-500 hover:text-emerald-600 hover:bg-slate-100 rounded-full transition-colors"
-                    aria-label="Send Email"
-                  >
-                    <Mail className="w-4 h-4 sm:w-5 sm:h-5" />
-                  </a>
-                )}
-              </div>
+                    <FileText className="w-3.5 h-3.5" />
+                    {hero.ctaPreviewLabel}
+                  </Link>
+                </div>
+              )}
+
+              {hero.showSocialLinks && (
+                <div
+                  className="flex items-center gap-1.5 border-t sm:border-t-0 sm:border-l border-gray-200 pt-2.5 sm:pt-0 sm:pl-3 w-full sm:w-auto justify-center"
+                >
+                  {profile.github_url && (
+                    <a
+                      href={profile.github_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="p-2 text-slate-500 hover:text-gray-900 hover:bg-slate-100 rounded-full transition-colors"
+                      aria-label="GitHub Profile"
+                    >
+                      <GithubIcon className="w-4 h-4 sm:w-5 sm:h-5" />
+                    </a>
+                  )}
+                  {profile.linkedin_url && (
+                    <a
+                      href={profile.linkedin_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="p-2 text-slate-500 hover:text-blue-600 hover:bg-slate-100 rounded-full transition-colors"
+                      aria-label="LinkedIn Profile"
+                    >
+                      <LinkedinIcon className="w-4 h-4 sm:w-5 sm:h-5" />
+                    </a>
+                  )}
+                  {profile.email && (
+                    <a
+                      href={`mailto:${profile.email}`}
+                      className="p-2 text-slate-500 hover:text-emerald-600 hover:bg-slate-100 rounded-full transition-colors"
+                      aria-label="Send Email"
+                    >
+                      <Mail className="w-4 h-4 sm:w-5 sm:h-5" />
+                    </a>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Scroll Cue */}
-            <div className="mt-6 sm:mt-8 hidden sm:inline-flex items-center gap-2 text-slate-400 text-xs font-medium">
-              <span className="scroll-indicator inline-flex">
-                <ArrowDown className="w-3.5 h-3.5" />
-              </span>
-              <span>Scroll to explore the work</span>
-            </div>
+            {hero.showScrollCue && hero.scrollCueText && (
+              <div className="mt-6 sm:mt-8 hidden sm:inline-flex items-center gap-2 text-slate-400 text-xs font-medium">
+                <span className="scroll-indicator inline-flex">
+                  <ArrowDown className="w-3.5 h-3.5" />
+                </span>
+                <span>{hero.scrollCueText}</span>
+              </div>
+            )}
           </div>
         </div>
       </div>

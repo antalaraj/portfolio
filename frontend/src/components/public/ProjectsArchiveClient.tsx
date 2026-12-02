@@ -5,19 +5,27 @@ import { Sparkles } from "lucide-react";
 import { Project } from "@/types";
 import { classifyProjectDomain } from "@/lib/projectData";
 import { ProjectCard } from "@/components/public/ProjectCard";
+import { resolveSiteUiContent, SiteUiContent } from "@/lib/siteContent";
 
 type DomainFilter = "all" | "genai-agents" | "computer-vision" | "ml-data" | "fullstack";
 
-const FILTER_OPTIONS: { id: DomainFilter; label: string }[] = [
-  { id: "all", label: "All Projects" },
-  { id: "genai-agents", label: "Generative & Agentic AI" },
-  { id: "computer-vision", label: "Computer Vision" },
-  { id: "ml-data", label: "ML & Data Analytics" },
-  { id: "fullstack", label: "Full-Stack Software" },
-];
-
-export function ProjectsArchiveClient({ projects }: { projects: Project[] }) {
+export function ProjectsArchiveClient({
+  projects,
+  uiContent,
+}: {
+  projects: Project[];
+  uiContent?: Partial<SiteUiContent> | Record<string, unknown>;
+}) {
   const [filter, setFilter] = useState<DomainFilter>("all");
+  const ui = resolveSiteUiContent(uiContent);
+
+  const filterOptions: { id: DomainFilter; label: string }[] = [
+    { id: "all", label: ui.archive_filter_all_label },
+    { id: "genai-agents", label: ui.archive_filter_genai_label },
+    { id: "computer-vision", label: ui.archive_filter_cv_label },
+    { id: "ml-data", label: ui.archive_filter_ml_label },
+    { id: "fullstack", label: ui.archive_filter_fullstack_label },
+  ];
 
   const filtered =
     filter === "all"
@@ -33,7 +41,7 @@ export function ProjectsArchiveClient({ projects }: { projects: Project[] }) {
     <div>
       {/* Domain Filter Strip */}
       <div className="mb-8 flex gap-2 pb-2 overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap">
-        {FILTER_OPTIONS.map((opt) => {
+        {filterOptions.map((opt) => {
           const count = countByDomain(opt.id);
           if (opt.id !== "all" && count === 0) return null;
           const isActive = filter === opt.id;
@@ -74,10 +82,10 @@ export function ProjectsArchiveClient({ projects }: { projects: Project[] }) {
         <div className="p-12 text-center border border-gray-200 rounded-2xl bg-[#FAFAFB]">
           <Sparkles className="w-8 h-8 text-slate-400 mx-auto mb-3" />
           <div className="text-sm font-semibold text-gray-900">
-            No projects matched this category
+            {ui.archive_empty_title}
           </div>
           <div className="text-xs text-slate-500 mt-1">
-            Switch filters to inspect all engineering projects.
+            {ui.archive_empty_subtitle}
           </div>
         </div>
       )}

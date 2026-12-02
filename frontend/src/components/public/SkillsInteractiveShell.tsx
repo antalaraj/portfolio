@@ -12,9 +12,13 @@ export interface SkillDomainSlot {
 
 interface SkillsInteractiveShellProps {
   domains: SkillDomainSlot[];
+  allDomainsLabel?: string;
 }
 
-export function SkillsInteractiveShell({ domains }: SkillsInteractiveShellProps) {
+export function SkillsInteractiveShell({
+  domains,
+  allDomainsLabel = "All Domains",
+}: SkillsInteractiveShellProps) {
   const [selectedSlug, setSelectedSlug] = useState<string>("all");
   const visible =
     selectedSlug === "all" ? domains : domains.filter((d) => d.slug === selectedSlug);
@@ -34,7 +38,7 @@ export function SkillsInteractiveShell({ domains }: SkillsInteractiveShellProps)
                 : "bg-[#F5F5F7] text-slate-700 hover:bg-gray-200/70 border border-gray-200/80"
             }`}
           >
-            All Domains
+            {allDomainsLabel}
           </button>
           {domains.map((cat) => (
             <button

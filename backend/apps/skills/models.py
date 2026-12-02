@@ -5,6 +5,8 @@ from apps.core.models import TimeStampedUUIDModel
 class SkillCategory(TimeStampedUUIDModel):
     name = models.CharField(max_length=100, unique=True)
     slug = models.SlugField(max_length=120, unique=True, blank=True)
+    role_label = models.CharField(max_length=120, blank=True, default="")
+    description = models.TextField(blank=True, default="")
     display_order = models.PositiveIntegerField(default=0)
 
     class Meta:

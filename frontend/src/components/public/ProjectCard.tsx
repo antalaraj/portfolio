@@ -8,6 +8,7 @@ import { GithubIcon } from "@/components/ui/Icons";
 import { Project } from "@/types";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import { MagneticButton } from "@/components/ui/MagneticButton";
+import { DEFAULT_SECTION_COPY, strVal } from "@/lib/siteContent";
 import {
   getProjectCaseSpec,
   parseProjectMarkdown,
@@ -66,6 +67,7 @@ interface ProjectShowcaseProps {
   projects: Project[];
   title?: string;
   subtitle?: string;
+  config?: Record<string, unknown>;
 }
 
 /**
@@ -74,12 +76,32 @@ interface ProjectShowcaseProps {
  * pairing an interactive architecture diagram stage with structured problem/solution/contribution breakdown.
  * Mobile/Tablet: Clean stacked showcase cards without scroll pinning.
  */
-export function CinematicProjectShowcase({ projects, title, subtitle }: ProjectShowcaseProps) {
+export function CinematicProjectShowcase({
+  projects,
+  title,
+  subtitle,
+  config = {},
+}: ProjectShowcaseProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const pinStageRef = useRef<HTMLDivElement>(null);
   const stRef = useRef<ScrollTriggerType | null>(null);
 
-  const displayedProjects = useMemo(() => projects.slice(0, 6), [projects]);
+  const pCopy = DEFAULT_SECTION_COPY.projects;
+  const maxDisplay =
+    typeof config.max_display === "number" && config.max_display > 0 ? config.max_display : pCopy.max_display;
+  const eyebrowText = strVal(config.eyebrow_text, pCopy.eyebrow_text);
+  const customViewAll = strVal(config.view_all_label);
+  const viewAllLink = strVal(config.view_all_link, pCopy.view_all_link);
+  const problemLabel = strVal(config.problem_label, pCopy.problem_label);
+  const contributionLabel = strVal(config.contribution_label, pCopy.contribution_label);
+  const liveDemoLabel = strVal(config.live_demo_label, pCopy.live_demo_label);
+  const githubLabel = strVal(config.github_label, pCopy.github_label);
+  const caseStudyLabel = strVal(config.case_study_label, pCopy.case_study_label);
+  const mobileLiveLabel = strVal(config.mobile_live_label, pCopy.mobile_live_label);
+  const mobileGithubLabel = strVal(config.mobile_github_label, pCopy.mobile_github_label);
+  const mobileCaseStudyLabel = strVal(config.mobile_case_study_label, pCopy.mobile_case_study_label);
+
+  const displayedProjects = useMemo(() => projects.slice(0, maxDisplay), [projects, maxDisplay]);
   const enrichedProjects = useMemo(
     () =>
       displayedProjects.map((project) => ({
@@ -195,20 +217,20 @@ export function CinematicProjectShowcase({ projects, title, subtitle }: ProjectS
       <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-6 lg:pt-20 lg:pb-3">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <ScrollReveal direction="up">
-            <span className="eyebrow-pill-dark">Featured Engineering</span>
-            <h2 className="heading-section text-white">{title || "Featured Projects"}</h2>
+            <span className="eyebrow-pill-dark">{eyebrowText}</span>
+            <h2 className="heading-section text-white">{title || pCopy.title}</h2>
             <p className="mt-2.5 text-zinc-400 text-sm sm:text-base leading-relaxed max-w-xl">
-              {subtitle ||
-                "Selected Generative AI, Agentic Systems, Computer Vision, and full-stack software architectures."}
+              {subtitle || pCopy.subtitle}
             </p>
           </ScrollReveal>
 
           <ScrollReveal direction="up" delay={0.08}>
             <Link
-              href="/projects"
+              href={viewAllLink}
               className="group inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-white/15 bg-white/5 text-xs font-semibold text-white hover:bg-white/10 transition-colors whitespace-nowrap"
             >
-              {projects.length > 6 ? `View All ${projects.length} Projects` : "View All Projects"}
+              {customViewAll ||
+                (projects.length > maxDisplay ? `View All ${projects.length} Projects` : pCopy.view_all_label)}
               <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </Link>
           </ScrollReveal>
@@ -310,14 +332,14 @@ export function CinematicProjectShowcase({ projects, title, subtitle }: ProjectS
               <div className="grid grid-cols-1 gap-2">
                 <div className="rounded-xl bg-white/[0.035] border border-white/10 p-3">
                   <div className="text-[10px] font-mono-tech font-bold uppercase tracking-widest text-zinc-400 mb-0.5">
-                    Problem Solved
+                    {problemLabel}
                   </div>
                   <p className="text-xs text-zinc-200 leading-relaxed">{activeSpec.problem}</p>
                 </div>
 
                 <div className="rounded-xl bg-white/[0.035] border border-white/10 p-3">
                   <div className="text-[10px] font-mono-tech font-bold uppercase tracking-widest text-zinc-400 mb-0.5">
-                    Architecture &amp; Contribution
+                    {contributionLabel}
                   </div>
                   <p className="text-xs text-zinc-200 leading-relaxed">{activeSpec.contribution}</p>
                 </div>
@@ -352,7 +374,7 @@ export function CinematicProjectShowcase({ projects, title, subtitle }: ProjectS
                     rel="noopener noreferrer"
                     className="group inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-blue-600 text-white text-xs font-semibold hover:bg-blue-500 transition-colors shadow-sm"
                   >
-                    View Live Demo
+                    {liveDemoLabel}
                     <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                   </MagneticButton>
                 )}
@@ -365,7 +387,7 @@ export function CinematicProjectShowcase({ projects, title, subtitle }: ProjectS
                     className="group inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-white/20 bg-white/5 text-white text-xs font-semibold hover:bg-white/12 transition-colors"
                   >
                     <GithubIcon className="w-3.5 h-3.5" />
-                    GitHub Repo
+                    {githubLabel}
                     <ArrowUpRight className="w-3 h-3 opacity-70 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                   </MagneticButton>
                 )}
@@ -374,7 +396,7 @@ export function CinematicProjectShowcase({ projects, title, subtitle }: ProjectS
                   href={`/projects/${active.slug}`}
                   className="group inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-xs font-semibold text-zinc-300 hover:text-white hover:bg-white/8 transition-colors"
                 >
-                  Read Case Study
+                  {caseStudyLabel}
                   <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
                 </Link>
               </div>
@@ -420,13 +442,13 @@ export function CinematicProjectShowcase({ projects, title, subtitle }: ProjectS
               <div className="space-y-2.5 text-xs">
                 <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3">
                   <span className="block text-[10px] font-mono-tech font-bold uppercase tracking-wider text-zinc-400 mb-1">
-                    Problem Solved
+                    {problemLabel}
                   </span>
                   <span className="text-zinc-200 leading-relaxed">{spec.problem}</span>
                 </div>
                 <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3">
                   <span className="block text-[10px] font-mono-tech font-bold uppercase tracking-wider text-zinc-400 mb-1">
-                    Architecture &amp; Contribution
+                    {contributionLabel}
                   </span>
                   <span className="text-zinc-200 leading-relaxed">{spec.contribution}</span>
                 </div>
@@ -451,7 +473,7 @@ export function CinematicProjectShowcase({ projects, title, subtitle }: ProjectS
                     rel="noopener noreferrer"
                     className="group inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-blue-600 text-white text-xs font-semibold hover:bg-blue-500 transition-colors"
                   >
-                    Live Demo
+                    {mobileLiveLabel}
                     <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                   </a>
                 )}
@@ -463,7 +485,7 @@ export function CinematicProjectShowcase({ projects, title, subtitle }: ProjectS
                     className="group inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-white/20 bg-white/5 text-white text-xs font-semibold hover:bg-white/10 transition-colors"
                   >
                     <GithubIcon className="w-3.5 h-3.5" />
-                    GitHub
+                    {mobileGithubLabel}
                     <ArrowUpRight className="w-3 h-3 opacity-70 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                   </a>
                 )}
@@ -471,7 +493,7 @@ export function CinematicProjectShowcase({ projects, title, subtitle }: ProjectS
                   href={`/projects/${project.slug}`}
                   className="group inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold text-blue-400 hover:text-blue-300 transition-colors ml-auto"
                 >
-                  Case Study
+                  {mobileCaseStudyLabel}
                   <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
                 </Link>
               </div>

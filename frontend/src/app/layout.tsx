@@ -3,9 +3,10 @@ import { Suspense } from "react";
 import { AnalyticsTracker } from "@/components/public/AnalyticsTracker";
 import { SmoothScroll } from "@/components/ui/SmoothScroll";
 import { ScrollToTop } from "@/components/ui/ScrollToTop";
+import { publicApi } from "@/services/publicApi";
 import "./globals.css";
 
-export const metadata: Metadata = {
+const DEFAULT_ROOT_METADATA: Metadata = {
   title: "Raj Antala | AI Engineer, Generative AI & Machine Learning",
   description:
     "Personal portfolio of Raj Antala — AI Engineer specializing in Generative AI, Agentic AI, LLM systems, RAG pipelines, Computer Vision, and Machine Learning engineering.",
@@ -32,6 +33,33 @@ export const metadata: Metadata = {
     type: "website",
   },
 };
+
+export async function generateMetadata(): Promise<Metadata> {
+  try {
+    const seo = await publicApi.getSEO("global");
+    if (seo && seo.title) {
+      return {
+        ...DEFAULT_ROOT_METADATA,
+        title: seo.title,
+        description: seo.meta_description || DEFAULT_ROOT_METADATA.description,
+        keywords: seo.keywords
+          ? seo.keywords.split(",").map((k) => k.trim()).filter(Boolean)
+          : DEFAULT_ROOT_METADATA.keywords,
+        alternates: seo.canonical_url ? { canonical: seo.canonical_url } : undefined,
+        robots: seo.robots_directive || undefined,
+        openGraph: {
+          title: seo.og_title || seo.title,
+          description: seo.og_description || seo.meta_description,
+          images: seo.og_image_url ? [seo.og_image_url] : undefined,
+          type: "website",
+        },
+      };
+    }
+  } catch {
+    // Fallback safely if SEO endpoint is unreachable
+  }
+  return DEFAULT_ROOT_METADATA;
+}
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

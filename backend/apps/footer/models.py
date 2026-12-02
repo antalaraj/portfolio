@@ -15,6 +15,7 @@ class FooterSetting(TimeStampedUUIDModel):
         blank=True,
         help_text="Array of objects: [{'platform': 'GitHub', 'url': '...', 'icon': 'Github'}, ...]"
     )
+    ui_config = models.JSONField(default=dict, blank=True)
 
     def __str__(self):
         return "Footer Configuration"

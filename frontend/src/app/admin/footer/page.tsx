@@ -2,13 +2,32 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { PanelBottom, Save, Loader2, CheckCircle2, AlertCircle, Mail, Sparkles } from "lucide-react";
+import {
+  PanelBottom,
+  Save,
+  Loader2,
+  CheckCircle2,
+  AlertCircle,
+  Mail,
+  Sparkles,
+  Plus,
+  Trash2,
+  RotateCcw,
+} from "lucide-react";
 import { GithubIcon, LinkedinIcon } from "@/components/ui/Icons";
 import { adminApi } from "@/services/adminApi";
 import { FooterSetting } from "@/types";
+import {
+  DEFAULT_FOOTER_UI,
+  FooterLinkItem,
+  FooterUiConfig,
+  resolveFooterUiConfig,
+} from "@/lib/siteContent";
 
 export default function AdminFooterPage() {
   const [footer, setFooter] = useState<Partial<FooterSetting>>({});
+  const [savedSnapshot, setSavedSnapshot] = useState<Partial<FooterSetting>>({});
+  const [uiConfig, setUiConfig] = useState<FooterUiConfig>(DEFAULT_FOOTER_UI);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
@@ -16,25 +35,71 @@ export default function AdminFooterPage() {
   useEffect(() => {
     adminApi
       .getFooter()
-      .then((res) => setFooter((res as any)?.data || res || {}))
+      .then((res) => {
+        const data = ((res as { data?: FooterSetting })?.data || res || {}) as FooterSetting;
+        setFooter(data);
+        setSavedSnapshot(data);
+        setUiConfig(resolveFooterUiConfig(data));
+      })
       .catch(() => setMessage({ type: "error", text: "Failed to load footer settings." }))
       .finally(() => setLoading(false));
   }, []);
+
+  const handleCancel = () => {
+    setFooter(savedSnapshot);
+    setUiConfig(resolveFooterUiConfig(savedSnapshot as FooterSetting));
+    setMessage(null);
+  };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
     setMessage(null);
     try {
-      const res = await adminApi.updateFooter(footer);
-      const updated = (res as any)?.data || res;
-      if (updated && typeof updated === "object") setFooter(updated);
-      setMessage({ type: "success", text: "Footer configuration updated successfully!" });
-    } catch (err: any) {
-      setMessage({ type: "error", text: err?.message || "Failed to save footer." });
+      const payload: Partial<FooterSetting> = {
+        ...footer,
+        ui_config: uiConfig,
+      };
+      const res = await adminApi.updateFooter(payload);
+      const updated = ((res as { data?: FooterSetting })?.data || res) as FooterSetting;
+      if (updated && typeof updated === "object") {
+        setFooter(updated);
+        setSavedSnapshot(updated);
+        setUiConfig(resolveFooterUiConfig(updated));
+      }
+      setMessage({ type: "success", text: "Footer configuration saved and published!" });
+    } catch (err) {
+      setMessage({
+        type: "error",
+        text: err instanceof Error ? err.message : "Failed to save footer.",
+      });
     } finally {
       setSaving(false);
     }
+  };
+
+  const updateLinkRow = (
+    group: "nav_links" | "more_links",
+    idx: number,
+    patch: Partial<FooterLinkItem>
+  ) => {
+    const next = [...uiConfig[group]];
+    next[idx] = { ...next[idx], ...patch };
+    setUiConfig({ ...uiConfig, [group]: next });
+  };
+
+  const addLinkRow = (group: "nav_links" | "more_links") => {
+    setUiConfig({
+      ...uiConfig,
+      [group]: [...uiConfig[group], { label: "New Link", href: "/#about", is_external: false }],
+    });
+  };
+
+  const removeLinkRow = (group: "nav_links" | "more_links", idx: number) => {
+    setUiConfig({
+      ...uiConfig,
+      [group]: uiConfig[group].filter((_, i) => i !== idx),
+    });
   };
 
   return (
@@ -155,21 +220,139 @@ export default function AdminFooterPage() {
             </div>
           </div>
 
-          <div className="pt-2">
-            <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={footer.is_visible ?? true}
-                onChange={(e) => setFooter({ ...footer, is_visible: e.target.checked })}
-                className="rounded border-gray-300 text-blue-600 focus:ring-blue-600"
-              />
-              <span className="text-xs font-semibold text-gray-800">
-                Display Footer on Public Website
-              </span>
-            </label>
+          <div className="pt-2 space-y-4 border-t border-gray-100">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block font-semibold text-gray-800 mb-1">
+                  Navigation Column Heading
+                </label>
+                <input
+                  type="text"
+                  value={uiConfig.nav_heading}
+                  onChange={(e) => setUiConfig({ ...uiConfig, nav_heading: e.target.value })}
+                  className="w-full px-3 py-2 text-sm rounded-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold text-gray-800 mb-1">
+                  Secondary Column Heading
+                </label>
+                <input
+                  type="text"
+                  value={uiConfig.more_heading}
+                  onChange={(e) => setUiConfig({ ...uiConfig, more_heading: e.target.value })}
+                  className="w-full px-3 py-2 text-sm rounded-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold text-gray-800 mb-1">
+                  Built-With Attribution Line
+                </label>
+                <input
+                  type="text"
+                  value={uiConfig.built_with_text}
+                  onChange={(e) => setUiConfig({ ...uiConfig, built_with_text: e.target.value })}
+                  className="w-full px-3 py-2 text-sm rounded-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold text-gray-800 mb-1">
+                  Admin Access Link Label
+                </label>
+                <input
+                  type="text"
+                  value={uiConfig.admin_link_label}
+                  onChange={(e) => setUiConfig({ ...uiConfig, admin_link_label: e.target.value })}
+                  className="w-full px-3 py-2 text-sm rounded-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                />
+              </div>
+            </div>
+
+            {/* Footer Link Groups */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {(["nav_links", "more_links"] as const).map((group) => (
+                <div key={group} className="p-4 rounded-xl border border-gray-200 bg-slate-50/70 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-gray-900">
+                      {group === "nav_links" ? uiConfig.nav_heading : uiConfig.more_heading} Links
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => addLinkRow(group)}
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 hover:underline"
+                    >
+                      <Plus className="w-3 h-3" /> Add Link
+                    </button>
+                  </div>
+                  {uiConfig[group].map((link, idx) => (
+                    <div key={idx} className="flex items-center gap-1.5">
+                      <input
+                        type="text"
+                        value={link.label}
+                        onChange={(e) => updateLinkRow(group, idx, { label: e.target.value })}
+                        placeholder="Label"
+                        className="w-1/3 px-2 py-1.5 rounded border border-gray-300 bg-white text-xs"
+                      />
+                      <input
+                        type="text"
+                        value={link.href}
+                        onChange={(e) => updateLinkRow(group, idx, { href: e.target.value })}
+                        placeholder="/#section or https://..."
+                        className="flex-1 px-2 py-1.5 rounded border border-gray-300 bg-white font-mono text-xs"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => removeLinkRow(group, idx)}
+                        className="p-1.5 text-slate-400 hover:text-rose-600 rounded"
+                        title="Remove link"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap gap-5 pt-1">
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={footer.is_visible ?? true}
+                  onChange={(e) => setFooter({ ...footer, is_visible: e.target.checked })}
+                  className="rounded border-gray-300 text-blue-600 focus:ring-blue-600"
+                />
+                <span className="text-xs font-semibold text-gray-800">
+                  Display Footer on Public Website
+                </span>
+              </label>
+
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={uiConfig.show_admin_link ?? true}
+                  onChange={(e) => setUiConfig({ ...uiConfig, show_admin_link: e.target.checked })}
+                  className="rounded border-gray-300 text-blue-600 focus:ring-blue-600"
+                />
+                <span className="text-xs font-semibold text-gray-800">
+                  Show Footer Admin Link
+                </span>
+              </label>
+            </div>
           </div>
 
-          <div className="flex justify-end pt-4 border-t border-gray-100">
+          <div className="flex justify-end gap-2 pt-4 border-t border-gray-100">
+            <button
+              type="button"
+              onClick={handleCancel}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold rounded-md border border-gray-300 text-slate-700 hover:bg-slate-50"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              Cancel
+            </button>
             <button
               type="submit"
               disabled={saving}
@@ -183,7 +366,7 @@ export default function AdminFooterPage() {
               ) : (
                 <>
                   <Save className="w-3.5 h-3.5" />
-                  Save Footer Settings
+                  Save &amp; Publish Footer
                 </>
               )}
             </button>

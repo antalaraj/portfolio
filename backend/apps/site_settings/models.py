@@ -9,6 +9,7 @@ class SiteSetting(TimeStampedUUIDModel):
     resume_download_enabled = models.BooleanField(default=True)
     revalidation_webhook_url = models.URLField(blank=True, help_text="Next.js ISR revalidation endpoint")
     revalidation_secret = models.CharField(max_length=120, blank=True)
+    ui_content = models.JSONField(default=dict, blank=True)
 
     def __str__(self):
         return self.site_title
