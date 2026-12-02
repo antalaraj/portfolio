@@ -143,3 +143,34 @@ class PortfolioAPITests(TestCase):
         self.section2.refresh_from_db()
         self.assertEqual(self.section1.display_order, 5)
         self.assertEqual(self.section2.display_order, 1)
+
+    def test_admin_skills_not_truncated_beyond_ten(self):
+        cat = SkillCategory.objects.create(name='AI Frameworks', display_order=1)
+        for i in range(15):
+            Skill.objects.create(category=cat, name=f'Skill {i}', display_order=i, is_visible=True)
+        self.client.force_authenticate(user=self.admin)
+        res = self.client.get('/api/v1/admin/skills/')
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertIsInstance(res.data, list)
+        self.assertEqual(len(res.data), 15)
+
+    def test_admin_media_upload_rejects_svg_and_allows_png(self):
+        import tempfile
+        from django.test import override_settings
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        self.client.force_authenticate(user=self.admin)
+        with tempfile.TemporaryDirectory() as tmp_media:
+            with override_settings(MEDIA_ROOT=tmp_media, CLOUDINARY_CLOUD_NAME='', CLOUDINARY_API_KEY=''):
+                svg_file = SimpleUploadedFile('xss.svg', b'<svg onload=alert(1)></svg>', content_type='image/svg+xml')
+                bad_res = self.client.post('/api/v1/admin/media/upload/', {'file': svg_file})
+                self.assertEqual(bad_res.status_code, status.HTTP_400_BAD_REQUEST)
+
+                png_file = SimpleUploadedFile(
+                    'avatar.png',
+                    b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x02\x00\x00\x00\x90wS\xde',
+                    content_type='image/png',
+                )
+                good_res = self.client.post('/api/v1/admin/media/upload/', {'file': png_file})
+                self.assertEqual(good_res.status_code, status.HTTP_201_CREATED)
+                self.assertTrue(good_res.data['data']['file_url'].startswith('/media/uploads/'))

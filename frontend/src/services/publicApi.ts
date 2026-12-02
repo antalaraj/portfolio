@@ -62,7 +62,7 @@ export const publicApi = {
 
   getProjectBySlug: async (slug: string): Promise<Project> => {
     const res = await fetchApi<ApiResponse<Project>>(`/public/projects/${slug}/`, {
-      next: { revalidate: 60, tags: [`project-${slug}`] },
+      next: { revalidate: 60, tags: ["projects", `project-${slug}`] },
     });
     return res.data;
   },
@@ -104,7 +104,7 @@ export const publicApi = {
 
   getSEO: async (pageIdentifier: string = "global"): Promise<SEOMetadata> => {
     const res = await fetchApi<ApiResponse<SEOMetadata>>(`/public/seo/${pageIdentifier}/`, {
-      next: { revalidate: 60, tags: [`seo-${pageIdentifier}`] },
+      next: { revalidate: 60, tags: ["seo", `seo-${pageIdentifier}`] },
     });
     return res.data;
   },
@@ -120,7 +120,7 @@ export const publicApi = {
     path: string,
     referrer?: string,
     eventType: string = "pageview",
-    metadata: Record<string, any> = {}
+    metadata: Record<string, unknown> = {}
   ) => {
     try {
       await fetchApi("/public/analytics/event/", {

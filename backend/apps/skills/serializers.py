@@ -12,6 +12,11 @@ class SkillSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['id', 'created_at', 'updated_at']
 
+    def validate_proficiency(self, value):
+        if value < 1 or value > 100:
+            raise serializers.ValidationError('Proficiency must be between 1 and 100.')
+        return value
+
 class SkillCategorySerializer(serializers.ModelSerializer):
     skills = SkillSerializer(many=True, read_only=True)
     slug = serializers.SlugField(required=False, allow_blank=True)

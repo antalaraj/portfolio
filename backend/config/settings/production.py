@@ -3,6 +3,16 @@ import dj_database_url
 
 DEBUG = False
 
+if not SECRET_KEY or SECRET_KEY == 'default-unsafe-dev-key':
+    raise ValueError("DJANGO_SECRET_KEY environment variable must be set to a strong secret in production.")
+
+REST_FRAMEWORK = {
+    **REST_FRAMEWORK,
+    'DEFAULT_RENDERER_CLASSES': [
+        'rest_framework.renderers.JSONRenderer',
+    ],
+}
+
 ALLOWED_HOSTS = [host.strip() for host in os.getenv('DJANGO_ALLOWED_HOSTS', '').split(',') if host.strip()]
 
 DATABASE_URL = os.getenv('DATABASE_URL')

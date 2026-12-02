@@ -57,6 +57,20 @@ export default function AdminTestimonialsPage() {
     }
   };
 
+  const handleToggleApproved = async (test: Testimonial) => {
+    try {
+      const res = await adminApi.updateTestimonial(test.id, { is_approved: !test.is_approved });
+      const updated = (res as any)?.data || res;
+      setItems(items.filter(Boolean).map((t) => (t.id === test.id ? updated : t)));
+      setMessage({
+        type: "success",
+        text: `Endorsement from "${test.author_name}" ${updated.is_approved ? "approved" : "hidden"}.`,
+      });
+    } catch {
+      setMessage({ type: "error", text: "Failed to toggle endorsement approval." });
+    }
+  };
+
   const handleDelete = async (id: string, name: string) => {
     if (!confirm(`Delete recommendation from "${name}"?`)) return;
     try {
@@ -147,15 +161,17 @@ export default function AdminTestimonialsPage() {
                       {test.designation || ""}{test.company ? ` • ${test.company}` : ""}
                     </td>
                     <td className="py-3.5 px-4">
-                      {test.is_approved ? (
-                        <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                          Approved
-                        </span>
-                      ) : (
-                        <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
-                          Pending
-                        </span>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() => handleToggleApproved(test)}
+                        className={`px-2 py-0.5 rounded text-[10px] font-semibold border transition-colors ${
+                          test.is_approved
+                            ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
+                            : "bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100"
+                        }`}
+                      >
+                        {test.is_approved ? "Approved" : "Pending"}
+                      </button>
                     </td>
                     <td className="py-3.5 px-4 text-right space-x-1">
                       <button
@@ -235,7 +251,7 @@ export default function AdminTestimonialsPage() {
                 />
               </div>
 
-              <div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
                 <label className="flex items-center gap-2">
                   <input
                     type="checkbox"
@@ -244,9 +260,25 @@ export default function AdminTestimonialsPage() {
                     className="rounded border-gray-300 text-blue-600 focus:ring-blue-600"
                   />
                   <span className="text-xs font-semibold text-gray-800">
-                    Approve for Public Portfolio Display
+                    Approve for Public Display
                   </span>
                 </label>
+
+                <div>
+                  <label className="block font-semibold text-gray-800 mb-1">Display Order</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={editingTest.display_order ?? 1}
+                    onChange={(e) =>
+                      setEditingTest({
+                        ...editingTest,
+                        display_order: parseInt(e.target.value, 10) || 0,
+                      })
+                    }
+                    className="w-full px-3 py-1.5 text-sm rounded-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                  />
+                </div>
               </div>
 
               <div className="flex justify-end gap-2 pt-3 border-t border-gray-100">

@@ -30,6 +30,9 @@ class ProjectListSerializer(serializers.ModelSerializer):
             'created_at', 'updated_at'
         ]
         read_only_fields = ['id', 'created_at', 'updated_at']
+        extra_kwargs = {
+            'thumbnail_url': {'required': False, 'allow_blank': True},
+        }
 
 class ProjectDetailSerializer(serializers.ModelSerializer):
     technologies = TechTagSerializer(many=True, read_only=True)
@@ -51,3 +54,7 @@ class ProjectDetailSerializer(serializers.ModelSerializer):
             'status', 'published_at', 'created_at', 'updated_at'
         ]
         read_only_fields = ['id', 'created_at', 'updated_at']
+        extra_kwargs = {
+            'thumbnail_url': {'required': False, 'allow_blank': True},
+            'full_description': {'required': False, 'allow_blank': True},
+        }

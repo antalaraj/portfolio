@@ -9,14 +9,86 @@ interface ScrollRevealProps {
   direction?: "up" | "down" | "left" | "right" | "fade";
   distance?: number;
   duration?: number;
-  threshold?: number;
   once?: boolean;
   as?: ElementType;
 }
 
+interface RevealRecord {
+  once: boolean;
+  reveal: () => void;
+  hide: () => void;
+}
+
+const activeElements = new Map<Element, RevealRecord>();
+let sharedObserver: IntersectionObserver | null = null;
+let scrollRaf = 0;
+let scrollBound = false;
+
+function runScrollSafetyCheck() {
+  scrollRaf = 0;
+  const viewLimit = window.innerHeight + 80;
+  for (const [el, rec] of activeElements.entries()) {
+    const rect = el.getBoundingClientRect();
+    if (rect.top <= viewLimit) {
+      rec.reveal();
+      if (rec.once) {
+        sharedObserver?.unobserve(el);
+        activeElements.delete(el);
+      }
+    }
+  }
+  if (activeElements.size === 0 && scrollBound) {
+    window.removeEventListener("scroll", onSharedScroll);
+    scrollBound = false;
+  }
+}
+
+function onSharedScroll() {
+  if (scrollRaf) return;
+  scrollRaf = window.requestAnimationFrame(runScrollSafetyCheck);
+}
+
+function registerReveal(el: Element, rec: RevealRecord) {
+  activeElements.set(el, rec);
+  if (!sharedObserver) {
+    sharedObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const item = activeElements.get(entry.target);
+          if (!item) continue;
+          if (entry.isIntersecting || entry.boundingClientRect.top <= window.innerHeight + 80) {
+            item.reveal();
+            if (item.once) {
+              sharedObserver?.unobserve(entry.target);
+              activeElements.delete(entry.target);
+            }
+          } else if (!item.once) {
+            item.hide();
+          }
+        }
+      },
+      { threshold: 0.01, rootMargin: "140px 0px 80px 0px" }
+    );
+  }
+  sharedObserver.observe(el);
+  if (!scrollBound) {
+    window.addEventListener("scroll", onSharedScroll, { passive: true });
+    scrollBound = true;
+  }
+}
+
+function unregisterReveal(el: Element) {
+  sharedObserver?.unobserve(el);
+  activeElements.delete(el);
+  if (activeElements.size === 0 && scrollBound) {
+    window.removeEventListener("scroll", onSharedScroll);
+    scrollBound = false;
+  }
+}
+
 /**
- * Lightweight IntersectionObserver scroll reveal with fast-scroll / anchor-jump fallback
- * and reduced-motion safety so elements never remain stuck at opacity: 0.
+ * Single-observer scroll reveal with zero synchronous mount layout reads,
+ * rAF-throttled shared fast-scroll fallback, and reduced-motion safety.
  */
 export function ScrollReveal({
   children,
@@ -25,7 +97,6 @@ export function ScrollReveal({
   direction = "up",
   distance = 24,
   duration = 0.65,
-  threshold = 0.01,
   once = true,
   as: Tag = "div",
 }: ScrollRevealProps) {
@@ -50,63 +121,24 @@ export function ScrollReveal({
       fade: "0, 0",
     };
 
-    const reveal = () => {
-      el.style.opacity = "1";
-      el.style.transform = "translate3d(0, 0, 0)";
-    };
-
-    // If element is already in or above the viewport on mount (e.g. anchor link), reveal immediately
-    const initialRect = el.getBoundingClientRect();
-    if (initialRect.top <= window.innerHeight + 60) {
-      reveal();
-      return;
-    }
-
     el.style.opacity = "0";
     el.style.transform = `translate3d(${translateMap[direction]}, 0)`;
     el.style.transition = `opacity ${duration}s cubic-bezier(0.25,0.1,0.25,1) ${delay}s, transform ${duration}s cubic-bezier(0.25,0.1,0.25,1) ${delay}s`;
 
-    let revealed = false;
-
-    const cleanup = () => {
-      observer.disconnect();
-      window.removeEventListener("scroll", onScrollFallback);
-    };
-
-    const triggerReveal = () => {
-      if (revealed && once) return;
-      revealed = true;
-      reveal();
-      if (once) cleanup();
-    };
-
-    const onScrollFallback = () => {
-      if (revealed && once) return;
-      const rect = el.getBoundingClientRect();
-      if (rect.top <= window.innerHeight + 60) {
-        triggerReveal();
-      }
-    };
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting || entry.boundingClientRect.top <= window.innerHeight + 60) {
-            triggerReveal();
-          } else if (!once) {
-            revealed = false;
-            el.style.opacity = "0";
-            el.style.transform = `translate3d(${translateMap[direction]}, 0)`;
-          }
-        });
+    registerReveal(el, {
+      once,
+      reveal: () => {
+        el.style.opacity = "1";
+        el.style.transform = "translate3d(0, 0, 0)";
       },
-      { threshold, rootMargin: "80px 0px 40px 0px" }
-    );
+      hide: () => {
+        el.style.opacity = "0";
+        el.style.transform = `translate3d(${translateMap[direction]}, 0)`;
+      },
+    });
 
-    observer.observe(el);
-    window.addEventListener("scroll", onScrollFallback, { passive: true });
-    return cleanup;
-  }, [delay, direction, distance, duration, once, threshold]);
+    return () => unregisterReveal(el);
+  }, [delay, direction, distance, duration, once]);
 
   return (
     <Tag ref={ref} className={className}>

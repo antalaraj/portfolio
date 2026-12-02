@@ -1,16 +1,8 @@
-"use client";
-
-import { useEffect, useRef } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { Briefcase, Calendar, MapPin, CheckCircle2 } from "lucide-react";
+import { Briefcase, Calendar, MapPin } from "lucide-react";
 import { Experience } from "@/types";
 import { formatDate } from "@/lib/utils";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
-
-if (typeof window !== "undefined") {
-  gsap.registerPlugin(ScrollTrigger);
-}
+import { ExperienceProgressLine } from "@/components/public/ExperienceProgressLine";
 
 interface ExperienceTimelineProps {
   items: Experience[];
@@ -43,7 +35,7 @@ function highlightContribution(text: string) {
       return (
         <>
           {before}
-          <span className="font-semibold text-gray-900">{term}</span>
+          <span className="font-semibold text-gray-950">{term}</span>
           {rest.join(term)}
         </>
       );
@@ -55,59 +47,18 @@ function highlightContribution(text: string) {
 export function ExperienceTimeline({
   items,
   title = "Professional Experience",
-  subtitle = "Practical AI engineering delivering production assistant workflows, LLM integrations, and enterprise capabilities.",
+  subtitle = "Applied AI engineering delivering assistant workflows, LLM integrations, and enterprise automation.",
 }: ExperienceTimelineProps) {
-  const timelineRef = useRef<HTMLDivElement>(null);
-  const progressLineRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const container = timelineRef.current;
-    const line = progressLineRef.current;
-    if (!container || !line) return;
-
-    const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReduced) {
-      gsap.set(line, { scaleY: 1 });
-      return;
-    }
-
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        line,
-        { scaleY: 0 },
-        {
-          scaleY: 1,
-          ease: "none",
-          scrollTrigger: {
-            trigger: container,
-            start: "top 80%",
-            end: "bottom 55%",
-            scrub: 0.6,
-          },
-        }
-      );
-    }, timelineRef);
-
-    return () => ctx.revert();
-  }, [items.length]);
-
   return (
-    <section id="experience" className="py-20 md:py-28 bg-[#F5F5F7] border-b border-gray-200/70 scroll-mt-20">
+    <section id="experience" className="below-fold-auto py-20 md:py-28 bg-[#F5F5F7] border-b border-gray-200/80 scroll-mt-20">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <ScrollReveal direction="up" className="max-w-2xl mb-14">
           <span className="eyebrow-pill">Career Timeline</span>
           <h2 className="heading-section text-gray-950">{title}</h2>
-          <p className="mt-4 text-slate-600 text-base leading-relaxed">{subtitle}</p>
+          <p className="mt-3 text-slate-600 text-base leading-relaxed">{subtitle}</p>
         </ScrollReveal>
 
-        <div ref={timelineRef} className="relative">
-          {/* Base track line */}
-          <div className="absolute left-4 sm:left-5 top-0 bottom-0 w-0.5 bg-gray-200" />
-          {/* Scroll-driven animated progress line */}
-          <div
-            ref={progressLineRef}
-            className="absolute left-4 sm:left-5 top-0 bottom-0 w-0.5 bg-gradient-to-b from-blue-600 via-violet-600 to-blue-500 origin-top"
-          />
+        <ExperienceProgressLine itemCount={items.length}>
 
           <div className="space-y-8">
             {items.map((exp, idx) => {
@@ -121,14 +72,20 @@ export function ExperienceTimeline({
                 <ScrollReveal key={exp.id} direction="up" delay={0.07 * idx}>
                   <div className="relative pl-12 sm:pl-14">
                     {/* Node */}
-                    <div className="absolute left-0 top-5 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-white border-2 border-blue-600 flex items-center justify-center shadow-sm">
+                    <div className="absolute left-0 top-6 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-white border-2 border-blue-600 flex items-center justify-center shadow-sm">
                       <Briefcase className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-600" />
                     </div>
 
-                    <div className="bg-white rounded-2xl double-bezel p-6 sm:p-8 hover:border-blue-200 hover:shadow-md transition-all duration-300">
-                      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 pb-4 border-b border-gray-100">
+                    {/* Editorial 2-Column Career Entry (avoids nested mini-cards) */}
+                    <div className="bg-white rounded-2xl double-bezel p-6 sm:p-8 lg:p-10 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10">
+                      <div className="lg:col-span-4 space-y-3 lg:border-r lg:border-gray-100 lg:pr-6">
+                        {typeLabel && (
+                          <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-mono-tech font-semibold bg-blue-50 text-blue-700 border border-blue-100">
+                            {typeLabel}
+                          </span>
+                        )}
                         <div>
-                          <h3 className="text-lg sm:text-xl font-bold text-gray-950 leading-tight">
+                          <h3 className="text-xl font-bold text-gray-950 tracking-tight leading-tight">
                             {exp.job_title}
                           </h3>
                           <div className="text-sm font-semibold text-blue-600 mt-1">
@@ -136,51 +93,50 @@ export function ExperienceTimeline({
                           </div>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 shrink-0">
-                          <span className="inline-flex items-center gap-1 font-mono bg-[#F5F5F7] border border-gray-200 px-3 py-1 rounded-full">
-                            <Calendar className="w-3 h-3 text-slate-400" />
-                            {dateStr}
-                          </span>
+                        <div className="pt-2 space-y-1.5 text-xs text-slate-600">
+                          <div className="flex items-center gap-1.5 font-mono-tech">
+                            <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                            <span>{dateStr}</span>
+                          </div>
                           {exp.location && (
-                            <span className="inline-flex items-center gap-1 bg-[#F5F5F7] border border-gray-200 px-3 py-1 rounded-full">
-                              <MapPin className="w-3 h-3 text-slate-400" />
-                              {exp.location}
-                            </span>
-                          )}
-                          {typeLabel && (
-                            <span className="px-3 py-1 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-100">
-                              {typeLabel}
-                            </span>
+                            <div className="flex items-center gap-1.5">
+                              <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                              <span>{exp.location}</span>
+                            </div>
                           )}
                         </div>
                       </div>
 
-                      {exp.description && (
-                        <p className="mt-4 text-sm sm:text-base text-slate-600 leading-relaxed">
-                          {exp.description}
-                        </p>
-                      )}
+                      <div className="lg:col-span-8">
+                        {exp.description && (
+                          <p className="text-sm sm:text-base text-gray-800 font-medium leading-relaxed">
+                            {exp.description}
+                          </p>
+                        )}
 
-                      {exp.responsibilities && exp.responsibilities.length > 0 && (
-                        <ul className="mt-5 grid grid-cols-1 md:grid-cols-2 gap-3">
-                          {exp.responsibilities.map((resp, i) => (
-                            <li
-                              key={i}
-                              className="flex items-start gap-2.5 text-sm text-slate-600 bg-[#FAFAFB] border border-gray-100 rounded-xl p-3"
-                            >
-                              <CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
-                              <span className="leading-relaxed">{highlightContribution(resp)}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
+                        {exp.responsibilities && exp.responsibilities.length > 0 && (
+                          <ul className="mt-5 divide-y divide-gray-100 border-t border-gray-100">
+                            {exp.responsibilities.map((resp, i) => (
+                              <li
+                                key={i}
+                                className="py-3 first:pt-3.5 last:pb-0 flex items-start gap-3 text-sm text-slate-600 leading-relaxed"
+                              >
+                                <span className="text-[11px] font-mono-tech font-semibold text-blue-600 pt-0.5 shrink-0">
+                                  {String(i + 1).padStart(2, "0")}
+                                </span>
+                                <span>{highlightContribution(resp)}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
                     </div>
                   </div>
                 </ScrollReveal>
               );
             })}
           </div>
-        </div>
+        </ExperienceProgressLine>
       </div>
     </section>
   );

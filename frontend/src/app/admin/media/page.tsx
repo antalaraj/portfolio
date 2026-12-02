@@ -137,9 +137,9 @@ export default function AdminMediaLibraryPage() {
         </div>
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-          {assets.filter(Boolean).map((asset) => (
+          {assets.filter(Boolean).map((asset, idx) => (
             <div
-              key={asset?.id || Math.random()}
+              key={asset?.id || asset?.file_url || idx}
               className="bg-white rounded-lg border border-gray-200 overflow-hidden shadow-2xs group flex flex-col justify-between"
             >
               <div className="aspect-square bg-slate-100 overflow-hidden relative border-b border-gray-100 flex items-center justify-center">

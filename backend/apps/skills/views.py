@@ -28,11 +28,13 @@ class PublicSkillsView(views.APIView):
 
 class AdminSkillCategoryViewSet(viewsets.ModelViewSet):
     permission_classes = [IsSuperAdminUser]
+    pagination_class = None
     queryset = SkillCategory.objects.all().order_by('display_order')
     serializer_class = SkillCategorySerializer
 
 class AdminSkillViewSet(viewsets.ModelViewSet):
     permission_classes = [IsSuperAdminUser]
+    pagination_class = None
     queryset = Skill.objects.all().order_by('display_order')
     serializer_class = SkillSerializer
 

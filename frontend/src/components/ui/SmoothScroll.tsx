@@ -17,13 +17,21 @@ export function SmoothScroll() {
 
   useEffect(() => {
     const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReduced) return;
+    const isTouchMobile =
+      window.innerWidth < 1024 || window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+    if (prefersReduced || isTouchMobile) return;
 
     let isMounted = true;
+    let initialized = false;
     let tickerFn: ((time: number) => void) | null = null;
     let gsapRef: typeof import("gsap").default | null = null;
 
     const init = async () => {
+      if (initialized || !isMounted) return;
+      initialized = true;
+      window.removeEventListener("wheel", onIntent);
+      window.removeEventListener("keydown", onIntent);
+      window.removeEventListener("pointerdown", onIntent);
       try {
         const [{ default: LenisCtor }, { default: gsap }, { ScrollTrigger }] = await Promise.all([
           import("lenis"),
@@ -58,11 +66,22 @@ export function SmoothScroll() {
       }
     };
 
-    const timer = window.setTimeout(init, 60);
+    const onIntent = () => {
+      void init();
+    };
+
+    window.addEventListener("wheel", onIntent, { passive: true, once: true });
+    window.addEventListener("keydown", onIntent, { passive: true, once: true });
+    window.addEventListener("pointerdown", onIntent, { passive: true, once: true });
+
+    const timer = window.setTimeout(init, 1200);
 
     return () => {
       isMounted = false;
       window.clearTimeout(timer);
+      window.removeEventListener("wheel", onIntent);
+      window.removeEventListener("keydown", onIntent);
+      window.removeEventListener("pointerdown", onIntent);
       if (tickerFn && gsapRef) {
         gsapRef.ticker.remove(tickerFn);
       }

@@ -1,7 +1,17 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Briefcase, Plus, Trash2, Edit2, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
+import {
+  Briefcase,
+  Plus,
+  Trash2,
+  Edit2,
+  Loader2,
+  CheckCircle2,
+  AlertCircle,
+  Eye,
+  EyeOff,
+} from "lucide-react";
 import { adminApi } from "@/services/adminApi";
 import { Experience } from "@/types";
 
@@ -47,18 +57,46 @@ export default function AdminExperiencePage() {
     setResponsibilitiesText((exp.responsibilities || []).join("\n"));
   };
 
+  const handleToggleStatus = async (exp: Experience) => {
+    const nextStatus = exp.status === "published" ? "draft" : "published";
+    try {
+      const res = await adminApi.updateExperience(exp.id, { status: nextStatus });
+      const updated = (res as any)?.data || res;
+      setItems(items.filter(Boolean).map((i) => (i.id === exp.id ? updated : i)));
+      setMessage({
+        type: "success",
+        text: `"${exp.job_title}" status set to ${nextStatus}.`,
+      });
+    } catch {
+      setMessage({ type: "error", text: "Failed to update status." });
+    }
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingExp) return;
-    setSaving(true);
 
+    if (
+      !editingExp.is_current &&
+      editingExp.start_date &&
+      editingExp.end_date &&
+      editingExp.end_date < editingExp.start_date
+    ) {
+      setMessage({ type: "error", text: "End date cannot be earlier than start date." });
+      return;
+    }
+
+    setSaving(true);
     const responsibilities = responsibilitiesText
       .split("\n")
       .map((r) => r.trim())
       .filter((r) => r.length > 0);
 
-    const payload = {
+    const payload: Partial<Experience> = {
       ...editingExp,
+      end_date: editingExp.is_current ? null : editingExp.end_date || null,
+      display_order: Number(editingExp.display_order ?? 1),
+      status: editingExp.status || "published",
       responsibilities,
     };
 
@@ -104,7 +142,7 @@ export default function AdminExperiencePage() {
             Work Experience Management
           </h2>
           <p className="text-xs text-slate-500 mt-1">
-            Manage roles, research internships, contributions, and career timelines.
+            Manage roles, research internships, contributions, status, and career timelines.
           </p>
         </div>
 
@@ -166,37 +204,62 @@ export default function AdminExperiencePage() {
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 border-b border-gray-100 text-slate-500 font-semibold uppercase tracking-wider text-[11px]">
                 <tr>
-                  <th className="py-3 px-4">Role & Company</th>
+                  <th className="py-3 px-4">Role &amp; Company</th>
                   <th className="py-3 px-4">Type</th>
                   <th className="py-3 px-4">Period</th>
+                  <th className="py-3 px-4">Status</th>
+                  <th className="py-3 px-4">Order</th>
                   <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {items.filter(Boolean).map((exp) => (
-                  <tr key={exp.id || Math.random()} className="hover:bg-slate-50/50 transition-colors">
+                  <tr key={exp.id} className="hover:bg-slate-50/50 transition-colors">
                     <td className="py-3.5 px-4">
                       <div className="font-bold text-gray-900">{exp.job_title || "Untitled Role"}</div>
                       <div className="text-xs text-blue-600 font-medium">{exp.company || ""}</div>
                     </td>
                     <td className="py-3.5 px-4">
                       <span className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase bg-slate-100 text-slate-700">
-                        {EMPLOYMENT_TYPES.find((t) => t.value === exp.employment_type)?.label || exp.employment_type}
+                        {EMPLOYMENT_TYPES.find((t) => t.value === exp.employment_type)?.label ||
+                          exp.employment_type}
                       </span>
                     </td>
                     <td className="py-3.5 px-4 font-mono text-slate-500 text-[11px]">
-                      {exp.start_date} – {exp.is_current ? "Present" : exp.end_date}
+                      {exp.start_date} – {exp.is_current ? "Present" : exp.end_date || "—"}
                     </td>
+                    <td className="py-3.5 px-4">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleStatus(exp)}
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold uppercase ${
+                          exp.status === "published"
+                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100"
+                            : "bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100"
+                        }`}
+                        title="Toggle Published / Draft"
+                      >
+                        {exp.status === "published" ? (
+                          <Eye className="w-3 h-3" />
+                        ) : (
+                          <EyeOff className="w-3 h-3" />
+                        )}
+                        {exp.status || "published"}
+                      </button>
+                    </td>
+                    <td className="py-3.5 px-4 font-mono">{exp.display_order ?? 0}</td>
                     <td className="py-3.5 px-4 text-right space-x-1">
                       <button
                         onClick={() => handleEdit(exp)}
                         className="p-1.5 text-slate-600 hover:text-blue-600 hover:bg-slate-100 rounded"
+                        title="Edit Experience"
                       >
                         <Edit2 className="w-4 h-4" />
                       </button>
                       <button
                         onClick={() => handleDelete(exp.id, exp.job_title)}
                         className="p-1.5 text-slate-600 hover:text-rose-600 hover:bg-rose-50 rounded"
+                        title="Delete Experience"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -243,7 +306,9 @@ export default function AdminExperiencePage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block font-semibold text-gray-800 mb-1">Employment / Experience Type *</label>
+                  <label className="block font-semibold text-gray-800 mb-1">
+                    Employment / Experience Type *
+                  </label>
                   <select
                     required
                     value={editingExp.employment_type || "internship"}
@@ -258,7 +323,9 @@ export default function AdminExperiencePage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block font-semibold text-gray-800 mb-1">Location / Work Mode</label>
+                  <label className="block font-semibold text-gray-800 mb-1">
+                    Location / Work Mode
+                  </label>
                   <input
                     type="text"
                     placeholder="e.g. Ahmedabad, India / Remote"
@@ -293,11 +360,47 @@ export default function AdminExperiencePage() {
                     <input
                       type="checkbox"
                       checked={editingExp.is_current || false}
-                      onChange={(e) => setEditingExp({ ...editingExp, is_current: e.target.checked, end_date: null })}
+                      onChange={(e) =>
+                        setEditingExp({
+                          ...editingExp,
+                          is_current: e.target.checked,
+                          end_date: null,
+                        })
+                      }
                       className="rounded border-gray-300 text-blue-600 focus:ring-blue-600"
                     />
                     <span className="text-[11px] text-slate-600">Currently Working Here</span>
                   </label>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block font-semibold text-gray-800 mb-1">Publish Status</label>
+                  <select
+                    value={editingExp.status || "published"}
+                    onChange={(e) => setEditingExp({ ...editingExp, status: e.target.value })}
+                    className="w-full px-3 py-2 text-sm rounded-md border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                  >
+                    <option value="published">Published</option>
+                    <option value="draft">Draft</option>
+                    <option value="archived">Archived</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-semibold text-gray-800 mb-1">Display Order</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={editingExp.display_order ?? 1}
+                    onChange={(e) =>
+                      setEditingExp({
+                        ...editingExp,
+                        display_order: parseInt(e.target.value, 10) || 0,
+                      })
+                    }
+                    className="w-full px-3 py-2 text-sm rounded-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                  />
                 </div>
               </div>
 
@@ -319,7 +422,7 @@ export default function AdminExperiencePage() {
                   rows={4}
                   value={responsibilitiesText}
                   onChange={(e) => setResponsibilitiesText(e.target.value)}
-                  placeholder="Architected enterprise RAG system with multi-stage reranking...&#10;Deployed containerized LLM microservices with FastAPI..."
+                  placeholder="Architected enterprise RAG system...&#10;Deployed LLM APIs with FastAPI..."
                   className="w-full px-3 py-2 text-xs rounded-md border border-gray-300 font-mono focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
                 />
               </div>

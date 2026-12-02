@@ -40,6 +40,7 @@ export function ContactSection({
   profile,
   title = "Have an Interesting Idea? Let's Build Something Intelligent.",
   subtitle = "Open to AI Engineering roles, Generative AI collaborations, and intelligent application projects.",
+  config,
 }: ContactSectionProps) {
   const [formData, setFormData] = useState({ name: "", email: "", subject: "", message: "" });
   const [loading, setLoading] = useState(false);
@@ -116,11 +117,24 @@ export function ContactSection({
     },
   ];
 
+  const resolvedSubtitle =
+    typeof config?.contact_prompt === "string" && config.contact_prompt.trim()
+      ? config.contact_prompt
+      : subtitle;
+
   return (
-    <section id="contact" className="py-20 md:py-28 bg-[#F5F5F7] border-b border-gray-200/70 scroll-mt-20">
+    <section id="contact" className="below-fold-auto py-20 md:py-28 bg-[#F5F5F7] border-b border-gray-200/70 scroll-mt-20">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="max-w-3xl mb-14">
-          <span className="eyebrow-pill">Let&apos;s Connect</span>
+        <div className="max-w-3xl mb-12">
+          <div className="flex flex-wrap items-center gap-3 mb-3">
+            <span className="eyebrow-pill !mb-0">Let&apos;s Connect</span>
+            {profile.availability_status && (
+              <span className="inline-flex items-center gap-2 text-xs font-medium text-slate-600">
+                <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                {profile.availability_status}
+              </span>
+            )}
+          </div>
           <SplitTextReveal
             text={title}
             className="heading-section text-gray-950"
@@ -128,23 +142,23 @@ export function ContactSection({
             as="h2"
           />
           <ScrollReveal direction="up" delay={0.1}>
-            <p className="mt-4 text-slate-600 text-base leading-relaxed max-w-xl">{subtitle}</p>
+            <p className="mt-4 text-slate-600 text-base leading-relaxed max-w-xl">{resolvedSubtitle}</p>
           </ScrollReveal>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12">
-          {/* Left: Direct Channels */}
-          <div className="lg:col-span-5 space-y-3">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+          {/* Left: Clean hairline Direct Channels list */}
+          <div className="lg:col-span-5 divide-y divide-gray-200 border-y border-gray-200 bg-white/80 rounded-2xl px-5">
             {contactLinks.map((link, idx) => {
               const Icon = link.icon;
               return (
-                <ScrollReveal key={idx} direction="up" delay={0.05 * idx}>
+                <ScrollReveal key={idx} direction="up" delay={0.04 * idx}>
                   <a
                     href={link.href}
                     download={link.download}
                     target={link.external ? "_blank" : undefined}
                     rel={link.external ? "noopener noreferrer" : undefined}
-                    className="flex items-center gap-4 p-4 bg-white rounded-2xl double-bezel hover:border-blue-200 transition-all duration-300 group hover-lift"
+                    className="flex items-center gap-4 py-4 group transition-colors"
                   >
                     <div
                       className={`w-10 h-10 rounded-xl ${link.color} flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform`}
@@ -152,10 +166,10 @@ export function ContactSection({
                       <Icon className="w-4 h-4" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                      <div className="text-[10px] font-mono-tech font-semibold text-slate-500 uppercase tracking-wider">
                         {link.label}
                       </div>
-                      <div className="text-sm font-semibold text-gray-900 truncate group-hover:text-blue-700 transition-colors">
+                      <div className="text-sm font-semibold text-gray-900 truncate group-hover:text-blue-600 transition-colors">
                         {link.value}
                       </div>
                     </div>
@@ -166,13 +180,13 @@ export function ContactSection({
             })}
 
             {profile.location && (
-              <ScrollReveal direction="up" delay={0.22}>
-                <div className="flex items-center gap-4 p-4 bg-white rounded-2xl double-bezel">
+              <ScrollReveal direction="up" delay={0.2}>
+                <div className="flex items-center gap-4 py-4">
                   <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
                     <MapPin className="w-4 h-4" />
                   </div>
                   <div>
-                    <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                    <div className="text-[10px] font-mono-tech font-semibold text-slate-500 uppercase tracking-wider">
                       Location
                     </div>
                     <div className="text-sm font-semibold text-gray-900">{profile.location}</div>

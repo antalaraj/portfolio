@@ -23,9 +23,9 @@ const nextConfig: NextConfig = {
     minimumCacheTTL: 3600,
     qualities: [75, 85, 90, 95, 100],
     formats: ["image/avif", "image/webp"],
-    // Allow Next.js image optimizer to fetch from local Django backend (development SSRF bypass)
+    // Allow Next.js image optimizer to fetch from local Django backend in development only
     dangerouslyAllowSVG: false,
-    dangerouslyAllowLocalIP: true,
+    dangerouslyAllowLocalIP: process.env.NODE_ENV !== "production",
   },
   async rewrites() {
     const backendUrl = process.env.INTERNAL_API_URL || "http://127.0.0.1:8000";

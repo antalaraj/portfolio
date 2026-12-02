@@ -1,14 +1,31 @@
-"use client";
-
-import { useState } from "react";
 import {
-  Terminal, Code2, FileCode, Database, Cpu, Activity, Layers, LineChart,
-  Eye, Binary, BookOpen, Workflow, Share2, Sparkles, MessageSquareCode,
-  Server, Zap, HardDrive, Network, Container, GitBranch, Cloud, TerminalSquare, Wrench, LucideIcon,
+  Terminal,
+  Code2,
+  FileCode,
+  Database,
+  Cpu,
+  Activity,
+  Layers,
+  LineChart,
+  Eye,
+  Binary,
+  BookOpen,
+  Workflow,
+  Share2,
+  Sparkles,
+  MessageSquareCode,
+  Server,
+  Zap,
+  HardDrive,
+  Network,
+  GitBranch,
+  Cloud,
+  Wrench,
+  LucideIcon,
 } from "lucide-react";
 import { SkillCategory } from "@/types";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
-import { StaggerReveal } from "@/components/motion/MotionPrimitives";
+import { SkillsInteractiveShell } from "@/components/public/SkillsInteractiveShell";
 
 interface SkillsGridProps {
   categories: SkillCategory[];
@@ -44,111 +61,122 @@ const ICON_MAP: Record<string, LucideIcon> = {
   Zap,
   HardDrive,
   Network,
-  Container,
   GitBranch,
   Cloud,
-  TerminalSquare,
   Brain: Cpu,
 };
+
+const DOMAIN_CONTEXT: Record<string, { role: string; summary: string }> = {
+  languages: {
+    role: "Core Languages",
+    summary: "Typed application logic, database querying, and automation pipelines across Python, SQL, JS, and TypeScript.",
+  },
+  "generative-agentic-ai": {
+    role: "LLM & Agent Systems",
+    summary: "Tool-calling assistants, cyclic LangGraph state orchestration, multi-provider inference, and vector RAG.",
+  },
+  "data-science-ml": {
+    role: "Modeling & Analytics",
+    summary: "Statistical analysis, exploratory modeling, supervised algorithms, and deep learning architectures.",
+  },
+  "computer-vision-deep-learning": {
+    role: "Vision & Explainability",
+    summary: "Medical segmentation, surface inspection, LAB clustering, ConvNeXt transfer learning, and Grad-CAM heatmaps.",
+  },
+  "backend-development": {
+    role: "APIs & Interfaces",
+    summary: "Full-stack interfaces and REST services built with Next.js, React, Django, FastAPI, and Flask.",
+  },
+  "databases-cloud-tools": {
+    role: "Storage & Deployment",
+    summary: "Relational schemas, vector stores, transactional mail delivery, version control, and cloud deployments.",
+  },
+};
+
+function getDomainMeta(category: SkillCategory) {
+  const key = category.slug?.toLowerCase() || "";
+  if (DOMAIN_CONTEXT[key]) return DOMAIN_CONTEXT[key];
+  const lower = category.name.toLowerCase();
+  if (lower.includes("gen") || lower.includes("agent")) return DOMAIN_CONTEXT["generative-agentic-ai"];
+  if (lower.includes("vision")) return DOMAIN_CONTEXT["computer-vision-deep-learning"];
+  if (lower.includes("data") && lower.includes("machine")) return DOMAIN_CONTEXT["data-science-ml"];
+  if (lower.includes("backend") || lower.includes("app")) return DOMAIN_CONTEXT["backend-development"];
+  if (lower.includes("database") || lower.includes("cloud") || lower.includes("infra"))
+    return DOMAIN_CONTEXT["databases-cloud-tools"];
+  return DOMAIN_CONTEXT.languages;
+}
 
 export function SkillsGrid({
   categories,
   title = "Technical Expertise",
-  subtitle = "Technologies, AI frameworks, and infrastructure powering my engineering work.",
+  subtitle = "Structured engineering capabilities spanning agentic AI, computer vision, data science, and full-stack APIs.",
 }: SkillsGridProps) {
-  const [selectedSlug, setSelectedSlug] = useState<string>("all");
-  const [hoveredCategory, setHoveredCategory] = useState<string | null>(null);
+  const domainSlots = categories.map((category, idx) => {
+    const meta = getDomainMeta(category);
+    return {
+      id: category.id,
+      slug: category.slug,
+      name: category.name,
+      node: (
+        <div
+          key={category.id}
+          data-stagger-item
+          className="py-6 sm:py-7 px-3 sm:px-5 -mx-3 sm:-mx-5 rounded-2xl grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-start transition-colors duration-200 hover:bg-[#F5F5F7]/85"
+        >
+          {/* Left: Domain Index, Title & Applied Purpose */}
+          <div className="lg:col-span-5">
+            <div className="flex items-center gap-2.5 text-[11px] font-mono-tech uppercase tracking-wider text-blue-600 mb-1.5">
+              <span>{String(idx + 1).padStart(2, "0")}</span>
+              <span className="text-slate-300">/</span>
+              <span>{meta.role}</span>
+            </div>
+            <h3 className="text-lg sm:text-xl font-bold text-gray-950 tracking-tight">
+              {category.name}
+            </h3>
+            <p className="mt-1.5 text-xs sm:text-sm text-slate-600 leading-relaxed max-w-md">
+              {meta.summary}
+            </p>
+          </div>
 
-  const filteredCategories =
-    selectedSlug === "all" ? categories : categories.filter((c) => c.slug === selectedSlug);
+          {/* Right: Server-Rendered Capabilities Strip */}
+          <div className="lg:col-span-7 flex flex-wrap gap-2 items-center pt-0.5">
+            {category.skills?.map((skill) => {
+              const Icon = ICON_MAP[skill.icon_name] || Wrench;
+              return (
+                <span
+                  key={skill.id}
+                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-gray-200/90 text-xs font-medium text-gray-800 shadow-2xs hover:border-blue-300 hover:text-blue-700 hover:bg-blue-50/40 transition-colors"
+                >
+                  <Icon className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                  <span>{skill.name}</span>
+                </span>
+              );
+            })}
+          </div>
+        </div>
+      ),
+    };
+  });
 
   return (
-    <section id="skills" className="py-20 md:py-28 bg-white border-b border-gray-100 scroll-mt-20">
+    <section id="skills" className="below-fold-auto py-20 md:py-28 bg-white border-b border-gray-100 scroll-mt-20">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Section Header */}
-        <ScrollReveal direction="up" className="max-w-2xl mb-10">
-          <span className="eyebrow-pill">Technology Ecosystem</span>
-          <h2 className="heading-section text-gray-950">{title}</h2>
-          <p className="mt-4 text-slate-600 text-base leading-relaxed">{subtitle}</p>
-        </ScrollReveal>
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
+          <ScrollReveal direction="up" className="max-w-2xl">
+            <span className="eyebrow-pill">Engineering Capabilities</span>
+            <h2 className="heading-section text-gray-950">{title}</h2>
+            <p className="mt-3 text-slate-600 text-base leading-relaxed">{subtitle}</p>
+          </ScrollReveal>
 
-        {/* Filter Tabs */}
-        {categories.length > 1 && (
-          <div className="mb-10 flex gap-2 pb-2 overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap">
-            <button
-              type="button"
-              suppressHydrationWarning
-              onClick={() => setSelectedSlug("all")}
-              className={`px-4 py-2 text-xs font-semibold rounded-full shrink-0 transition-all duration-200 ${
-                selectedSlug === "all"
-                  ? "bg-gray-950 text-white shadow-xs"
-                  : "bg-[#F5F5F7] text-slate-600 hover:bg-gray-200/70 border border-gray-200/80"
-              }`}
-            >
-              All Domains
-            </button>
-            {categories.map((cat) => (
-              <button
-                key={cat.id}
-                type="button"
-                suppressHydrationWarning
-                onClick={() => setSelectedSlug(cat.slug)}
-                className={`px-4 py-2 text-xs font-semibold rounded-full shrink-0 transition-all duration-200 ${
-                  selectedSlug === cat.slug
-                    ? "bg-gray-950 text-white shadow-xs"
-                    : "bg-[#F5F5F7] text-slate-600 hover:bg-gray-200/70 border border-gray-200/80"
-                }`}
-              >
-                {cat.name}
-              </button>
-            ))}
-          </div>
-        )}
+          {categories.length > 0 && (
+            <div className="text-xs font-mono-tech text-slate-500 shrink-0">
+              {categories.length} Domains ·{" "}
+              {categories.reduce((acc, c) => acc + (c.skills?.length || 0), 0)} Technologies & Tools
+            </div>
+          )}
+        </div>
 
-        {/* Ecosystem Grid */}
-        <StaggerReveal
-          key={selectedSlug}
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6"
-        >
-          {filteredCategories.map((category) => {
-            const isDimmed = hoveredCategory !== null && hoveredCategory !== category.id;
-            return (
-              <div
-                key={category.id}
-                data-stagger-item
-                onMouseEnter={() => setHoveredCategory(category.id)}
-                onMouseLeave={() => setHoveredCategory(null)}
-                className={`bg-[#FAFAFB] rounded-2xl double-bezel p-6 transition-all duration-300 hover-lift ${
-                  hoveredCategory === category.id
-                    ? "border-blue-300 bg-white shadow-md"
-                    : ""
-                } ${isDimmed ? "opacity-75" : "opacity-100"}`}
-              >
-                <div className="flex items-center justify-between pb-4 mb-4 border-b border-gray-200/70">
-                  <h3 className="text-base font-bold text-gray-900">{category.name}</h3>
-                  <span className="text-[11px] font-mono font-medium text-slate-500 bg-white border border-gray-200 px-2.5 py-0.5 rounded-full">
-                    {category.skills?.length || 0}
-                  </span>
-                </div>
-
-                <div className="flex flex-wrap gap-2">
-                  {category.skills?.map((skill) => {
-                    const Icon = ICON_MAP[skill.icon_name] || Wrench;
-                    return (
-                      <span
-                        key={skill.id}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-gray-200/90 text-xs font-medium text-gray-800 hover:border-blue-300 hover:text-blue-700 hover:bg-blue-50/40 transition-colors"
-                      >
-                        <Icon className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                        <span>{skill.name}</span>
-                      </span>
-                    );
-                  })}
-                </div>
-              </div>
-            );
-          })}
-        </StaggerReveal>
+        <SkillsInteractiveShell domains={domainSlots} />
       </div>
     </section>
   );

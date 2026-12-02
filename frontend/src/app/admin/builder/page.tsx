@@ -383,10 +383,94 @@ export default function WebsiteBuilderPage() {
               </div>
             )}
 
-            {/* Hero Section Specific: Experience Badge */}
+            {/* Hero Section Specific: Copy, CTAs & Experience Badge */}
             {editingSection.section_type === "hero" && (
               <div className="p-4 rounded-xl border border-gray-200 bg-slate-50/70 space-y-4">
-                <div className="flex items-center justify-between">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="sm:col-span-2">
+                    <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                      Hero Status Pill / Badge Text
+                    </label>
+                    <input
+                      type="text"
+                      value={editingSection.config_data?.badge_text ?? ""}
+                      onChange={(e) =>
+                        setEditingSection({
+                          ...editingSection,
+                          config_data: {
+                            ...(editingSection.config_data || {}),
+                            badge_text: e.target.value,
+                          },
+                        })
+                      }
+                      placeholder="Open to AI Engineering & Data Science Opportunities"
+                      className="w-full px-3 py-1.5 text-xs rounded-md border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                    />
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                      Hero Intro Statement
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={editingSection.config_data?.hero_bio ?? ""}
+                      onChange={(e) =>
+                        setEditingSection({
+                          ...editingSection,
+                          config_data: {
+                            ...(editingSection.config_data || {}),
+                            hero_bio: e.target.value,
+                          },
+                        })
+                      }
+                      placeholder="Short introductory bio rendered below the main Hero headline..."
+                      className="w-full px-3 py-1.5 text-xs rounded-md border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                      Primary CTA Label
+                    </label>
+                    <input
+                      type="text"
+                      value={editingSection.config_data?.cta_primary_label ?? "Explore Projects"}
+                      onChange={(e) =>
+                        setEditingSection({
+                          ...editingSection,
+                          config_data: {
+                            ...(editingSection.config_data || {}),
+                            cta_primary_label: e.target.value,
+                          },
+                        })
+                      }
+                      className="w-full px-3 py-1.5 text-xs rounded-md border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                      Primary CTA Link
+                    </label>
+                    <input
+                      type="text"
+                      value={editingSection.config_data?.cta_primary_link ?? "/#projects"}
+                      onChange={(e) =>
+                        setEditingSection({
+                          ...editingSection,
+                          config_data: {
+                            ...(editingSection.config_data || {}),
+                            cta_primary_link: e.target.value,
+                          },
+                        })
+                      }
+                      className="w-full px-3 py-1.5 text-xs font-mono rounded-md border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between pt-2 border-t border-gray-200/70">
                   <div>
                     <h4 className="font-bold text-gray-900 text-xs flex items-center gap-1.5">
                       <Sparkles className="w-3.5 h-3.5 text-blue-600" />
@@ -484,6 +568,32 @@ export default function WebsiteBuilderPage() {
                     </div>
                   </div>
                 )}
+              </div>
+            )}
+
+            {/* Contact Section Specific: Prompt Text */}
+            {editingSection.section_type === "contact" && (
+              <div className="p-4 rounded-xl border border-gray-200 bg-slate-50/70 space-y-3 text-xs">
+                <div>
+                  <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                    Contact Callout Prompt
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={editingSection.config_data?.contact_prompt || ""}
+                    onChange={(e) =>
+                      setEditingSection({
+                        ...editingSection,
+                        config_data: {
+                          ...(editingSection.config_data || {}),
+                          contact_prompt: e.target.value,
+                        },
+                      })
+                    }
+                    placeholder="Open to AI Engineering roles, Generative AI collaborations, and intelligent application projects."
+                    className="w-full px-2.5 py-1.5 text-xs rounded-md border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                  />
+                </div>
               </div>
             )}
 

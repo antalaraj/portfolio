@@ -27,5 +27,6 @@ class PublicCertificationView(views.APIView):
 
 class AdminCertificationViewSet(viewsets.ModelViewSet):
     permission_classes = [IsSuperAdminUser]
+    pagination_class = None
     queryset = Certification.objects.all().order_by('display_order', '-issue_date')
     serializer_class = CertificationSerializer

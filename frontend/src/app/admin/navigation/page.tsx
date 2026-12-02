@@ -57,6 +57,20 @@ export default function AdminNavigationPage() {
     }
   };
 
+  const handleToggleActive = async (item: NavigationItem) => {
+    try {
+      const res = await adminApi.updateNavigation(item.id, { is_active: !item.is_active });
+      const updated = (res as any)?.data || res;
+      setItems(items.filter(Boolean).map((i) => (i.id === item.id ? updated : i)));
+      setMessage({
+        type: "success",
+        text: `Menu item "${item.label}" is now ${updated.is_active ? "visible" : "hidden"}.`,
+      });
+    } catch {
+      setMessage({ type: "error", text: "Failed to toggle visibility." });
+    }
+  };
+
   const handleDelete = async (id: string, label: string) => {
     if (!confirm(`Delete "${label}"?`)) return;
     try {
@@ -137,6 +151,7 @@ export default function AdminNavigationPage() {
                   <th className="py-3 px-4">Destination</th>
                   <th className="py-3 px-4">Placement</th>
                   <th className="py-3 px-4">Order</th>
+                  <th className="py-3 px-4">Visible</th>
                   <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>
@@ -151,6 +166,20 @@ export default function AdminNavigationPage() {
                       </span>
                     </td>
                     <td className="py-3.5 px-4 font-mono">{item?.display_order ?? 0}</td>
+                    <td className="py-3.5 px-4">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleActive(item)}
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold uppercase ${
+                          item.is_active
+                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100"
+                            : "bg-slate-100 text-slate-500 border border-gray-200 hover:bg-slate-200"
+                        }`}
+                      >
+                        {item.is_active ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
+                        {item.is_active ? "Active" : "Hidden"}
+                      </button>
+                    </td>
                     <td className="py-3.5 px-4 text-right space-x-1">
                       <button
                         onClick={() => {
@@ -229,11 +258,33 @@ export default function AdminNavigationPage() {
                     type="number"
                     value={editingItem.display_order || 1}
                     onChange={(e) =>
-                      setEditingItem({ ...editingItem, display_order: parseInt(e.target.value) })
+                      setEditingItem({ ...editingItem, display_order: parseInt(e.target.value, 10) || 0 })
                     }
                     className="w-full px-3 py-2 text-sm rounded-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
                   />
                 </div>
+              </div>
+
+              <div className="flex items-center gap-6 pt-1">
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={editingItem.is_active ?? true}
+                    onChange={(e) => setEditingItem({ ...editingItem, is_active: e.target.checked })}
+                    className="rounded border-gray-300 text-blue-600"
+                  />
+                  <span className="text-xs font-medium text-gray-700">Visible in Menu</span>
+                </label>
+
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={editingItem.is_external || false}
+                    onChange={(e) => setEditingItem({ ...editingItem, is_external: e.target.checked })}
+                    className="rounded border-gray-300 text-blue-600"
+                  />
+                  <span className="text-xs font-medium text-gray-700">External URL (new tab)</span>
+                </label>
               </div>
 
               <div className="flex justify-end gap-2 pt-3 border-t border-gray-100">

@@ -10,7 +10,7 @@ export default function AdminContactInboxPage() {
   const [messages, setMessages] = useState<ContactMessage[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const [filterUnread, setFilterUnread] = useState(false);
+  const [filterMode, setFilterMode] = useState<"inbox" | "unread" | "archived">("inbox");
   const [selectedMsg, setSelectedMsg] = useState<ContactMessage | null>(null);
 
   const fetchMessages = async () => {
@@ -44,6 +44,19 @@ export default function AdminContactInboxPage() {
     }
   };
 
+  const handleToggleArchive = async (msg: ContactMessage) => {
+    try {
+      const updated = !msg.is_archived;
+      await adminApi.updateContactMessage(msg.id, { is_archived: updated });
+      setMessages(messages.map((m) => (m.id === msg.id ? { ...m, is_archived: updated } : m)));
+      if (selectedMsg?.id === msg.id) {
+        setSelectedMsg({ ...selectedMsg, is_archived: updated });
+      }
+    } catch {
+      alert("Failed to update archive status.");
+    }
+  };
+
   const handleDelete = async (id: string) => {
     if (!confirm("Are you sure you want to permanently delete this message?")) return;
     try {
@@ -56,7 +69,11 @@ export default function AdminContactInboxPage() {
   };
 
   const filtered = messages
-    .filter((m) => (!filterUnread ? true : !m.is_read))
+    .filter((m) => {
+      if (filterMode === "archived") return m.is_archived;
+      if (filterMode === "unread") return !m.is_read && !m.is_archived;
+      return !m.is_archived;
+    })
     .filter(
       (m) =>
         m.sender_name.toLowerCase().includes(search.toLowerCase()) ||
@@ -77,17 +94,20 @@ export default function AdminContactInboxPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => setFilterUnread(!filterUnread)}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors ${
-              filterUnread
-                ? "bg-blue-600 text-white"
-                : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-            }`}
-          >
-            {filterUnread ? "Showing Unread Only" : "Filter Unread"}
-          </button>
+        <div className="flex items-center gap-1.5">
+          {(["inbox", "unread", "archived"] as const).map((mode) => (
+            <button
+              key={mode}
+              onClick={() => setFilterMode(mode)}
+              className={`px-3 py-1.5 text-xs font-semibold rounded-md capitalize transition-colors ${
+                filterMode === mode
+                  ? "bg-blue-600 text-white"
+                  : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+              }`}
+            >
+              {mode}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -185,6 +205,13 @@ export default function AdminContactInboxPage() {
                     title={selectedMsg.is_read ? "Mark as unread" : "Mark as read"}
                   >
                     <CheckCircle2 className={`w-4 h-4 ${selectedMsg.is_read ? "text-emerald-600" : ""}`} />
+                  </button>
+                  <button
+                    onClick={() => handleToggleArchive(selectedMsg)}
+                    className="p-1.5 rounded border border-gray-200 text-slate-600 hover:bg-slate-100"
+                    title={selectedMsg.is_archived ? "Unarchive" : "Archive"}
+                  >
+                    <Archive className={`w-4 h-4 ${selectedMsg.is_archived ? "text-amber-600" : ""}`} />
                   </button>
                   <button
                     onClick={() => handleDelete(selectedMsg.id)}

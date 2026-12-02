@@ -31,6 +31,7 @@ class PublicPageView(views.APIView):
 
 class AdminPageViewSet(viewsets.ModelViewSet):
     permission_classes = [IsSuperAdminUser]
+    pagination_class = None
     queryset = Page.objects.all().order_by('display_order', 'title')
     serializer_class = PageSerializer
 

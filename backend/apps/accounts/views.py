@@ -3,6 +3,7 @@ from django.middleware.csrf import get_token
 from rest_framework import status, views
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAuthenticated
+from apps.core.permissions import IsSuperAdminUser
 from .serializers import LoginSerializer, UserSerializer, ChangePasswordSerializer
 
 class CSRFTokenView(views.APIView):
@@ -43,7 +44,7 @@ class LogoutView(views.APIView):
         }, status=status.HTTP_200_OK)
 
 class CurrentUserView(views.APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsSuperAdminUser]
 
     def get(self, request):
         return Response({
@@ -54,7 +55,7 @@ class CurrentUserView(views.APIView):
         })
 
 class ChangePasswordView(views.APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsSuperAdminUser]
 
     def post(self, request):
         serializer = ChangePasswordSerializer(data=request.data, context={'request': request})

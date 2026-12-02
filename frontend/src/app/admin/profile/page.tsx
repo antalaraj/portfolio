@@ -221,11 +221,11 @@ export default function AdminProfilePage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
             <label className="block font-semibold text-gray-800 mb-1 flex items-center justify-between">
               <span>GitHub Profile URL</span>
-              <span className="text-[10px] text-blue-600 font-medium">Controls Footer & Hero</span>
+              <span className="text-[10px] text-blue-600 font-medium">Footer &amp; Hero</span>
             </label>
             <input
               type="url"
@@ -234,12 +234,12 @@ export default function AdminProfilePage() {
               className="w-full px-3 py-2 text-sm rounded-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
               placeholder="https://github.com/username"
             />
-            <p className="text-[11px] text-slate-500 mt-1">Synchronized to the Footer GitHub button and Hero profile links.</p>
+            <p className="text-[11px] text-slate-500 mt-1">Synchronized to Footer GitHub &amp; Hero links.</p>
           </div>
           <div>
             <label className="block font-semibold text-gray-800 mb-1 flex items-center justify-between">
               <span>LinkedIn Profile URL</span>
-              <span className="text-[10px] text-blue-600 font-medium">Controls Footer & Hero</span>
+              <span className="text-[10px] text-blue-600 font-medium">Footer &amp; Hero</span>
             </label>
             <input
               type="url"
@@ -248,7 +248,20 @@ export default function AdminProfilePage() {
               className="w-full px-3 py-2 text-sm rounded-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
               placeholder="https://linkedin.com/in/username"
             />
-            <p className="text-[11px] text-slate-500 mt-1">Synchronized to the Footer LinkedIn button and Hero profile links.</p>
+            <p className="text-[11px] text-slate-500 mt-1">Synchronized to Footer LinkedIn &amp; Hero links.</p>
+          </div>
+          <div>
+            <label className="block font-semibold text-gray-800 mb-1">
+              X / Twitter Profile URL
+            </label>
+            <input
+              type="url"
+              value={profile.twitter_url || ""}
+              onChange={(e) => setProfile({ ...profile, twitter_url: e.target.value })}
+              className="w-full px-3 py-2 text-sm rounded-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+              placeholder="https://x.com/username"
+            />
+            <p className="text-[11px] text-slate-500 mt-1">Optional social profile link.</p>
           </div>
         </div>
 

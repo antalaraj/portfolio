@@ -23,12 +23,12 @@ export function AnalyticsTracker() {
     }
     lastTrackedPath.current = pathname;
 
-    // Small delay to ensure document.referrer and title are fully set
+    // Defer non-critical pageview tracking out of initial critical paint/TBT window
     const timer = setTimeout(() => {
       publicApi.trackEvent(pathname, typeof document !== "undefined" ? document.referrer : "", "pageview", {
         title: typeof document !== "undefined" ? document.title : "",
       });
-    }, 150);
+    }, 2500);
 
     return () => clearTimeout(timer);
   }, [pathname]);

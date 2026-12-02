@@ -1,10 +1,12 @@
-import { fetchApi } from "./api";
+import { fetchApi, getApiBaseUrl, getCsrfToken } from "./api";
 import {
   ApiResponse,
   Profile,
   PageData,
   PageSection,
   Project,
+  ProjectGalleryImage,
+  TechTag,
   Skill,
   SkillCategory,
   Experience,
@@ -20,7 +22,51 @@ import {
   User,
 } from "@/types";
 
+async function revalidatePublic(tags: string[], paths: string[] = ["/"]) {
+  if (typeof window === "undefined") return;
+  try {
+    await fetch("/api/revalidate", {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tags, paths }),
+    });
+  } catch {
+    // Non-blocking cache invalidation
+  }
+}
+
+async function mutateAndRevalidate<T>(
+  endpoint: string,
+  options: RequestInit,
+  tags: string[],
+  paths: string[] = ["/"]
+): Promise<T> {
+  const result = await fetchApi<T>(endpoint, options);
+  void revalidatePublic(tags, paths);
+  return result;
+}
+
 export const adminApi = {
+  revalidateSite: () =>
+    revalidatePublic(
+      [
+        "profile",
+        "settings",
+        "navigation",
+        "footer",
+        "page-home",
+        "projects",
+        "skills",
+        "experience",
+        "education",
+        "certifications",
+        "testimonials",
+        "seo",
+      ],
+      ["/", "/projects", "/resume"]
+    ),
+
   // Auth
   getCsrf: () => fetchApi<{ success: boolean; csrfToken: string }>("/auth/csrf/"),
   login: (credentials: { username: string; password: string }) =>
@@ -49,198 +95,318 @@ export const adminApi = {
   // Profile
   getProfile: () => fetchApi<ApiResponse<Profile>>("/admin/profile/"),
   updateProfile: (data: Partial<Profile>) =>
-    fetchApi<ApiResponse<Profile>>("/admin/profile/", {
-      method: "PATCH",
-      body: JSON.stringify(data),
-    }),
+    mutateAndRevalidate<ApiResponse<Profile>>(
+      "/admin/profile/",
+      { method: "PATCH", body: JSON.stringify(data) },
+      ["profile", "footer", "page-home"],
+      ["/", "/projects", "/resume"]
+    ),
 
   // Dynamic Pages & Builder
   getPages: () => fetchApi<ApiResponse<PageData[]>>("/admin/pages/"),
   getPage: (id: string) => fetchApi<ApiResponse<PageData>>(`/admin/pages/${id}/`),
   updatePage: (id: string, data: Partial<PageData>) =>
-    fetchApi<ApiResponse<PageData>>(`/admin/pages/${id}/`, {
-      method: "PATCH",
-      body: JSON.stringify(data),
-    }),
+    mutateAndRevalidate<ApiResponse<PageData>>(
+      `/admin/pages/${id}/`,
+      { method: "PATCH", body: JSON.stringify(data) },
+      ["page-home"],
+      ["/"]
+    ),
   getSections: (pageSlug?: string) =>
     fetchApi<ApiResponse<PageSection[]>>("/admin/sections/", {
       params: pageSlug ? { page_slug: pageSlug } : undefined,
     }),
   createSection: (data: Partial<PageSection>) =>
-    fetchApi<ApiResponse<PageSection>>("/admin/sections/", {
-      method: "POST",
-      body: JSON.stringify(data),
-    }),
+    mutateAndRevalidate<ApiResponse<PageSection>>(
+      "/admin/sections/",
+      { method: "POST", body: JSON.stringify(data) },
+      ["page-home"],
+      ["/"]
+    ),
   updateSection: (id: string, data: Partial<PageSection>) =>
-    fetchApi<ApiResponse<PageSection>>(`/admin/sections/${id}/`, {
-      method: "PATCH",
-      body: JSON.stringify(data),
-    }),
+    mutateAndRevalidate<ApiResponse<PageSection>>(
+      `/admin/sections/${id}/`,
+      { method: "PATCH", body: JSON.stringify(data) },
+      ["page-home"],
+      ["/"]
+    ),
   deleteSection: (id: string) =>
-    fetchApi<void>(`/admin/sections/${id}/`, {
-      method: "DELETE",
-    }),
+    mutateAndRevalidate<void>(
+      `/admin/sections/${id}/`,
+      { method: "DELETE" },
+      ["page-home"],
+      ["/"]
+    ),
   reorderSections: (order: { id: string; display_order: number }[]) =>
-    fetchApi<ApiResponse<null>>("/admin/pages/reorder-sections/", {
-      method: "POST",
-      body: JSON.stringify({ order }),
-    }),
+    mutateAndRevalidate<ApiResponse<null>>(
+      "/admin/pages/reorder-sections/",
+      { method: "POST", body: JSON.stringify({ order }) },
+      ["page-home"],
+      ["/"]
+    ),
 
-  // Projects CRUD
-  getProjects: () => fetchApi<ApiResponse<Project[]>>("/admin/projects/"),
-  getProject: (id: string) => fetchApi<ApiResponse<Project>>(`/admin/projects/${id}/`),
+  // Projects & Tech Tags & Gallery CRUD
+  getProjects: () => fetchApi<ApiResponse<Project[]> | Project[]>("/admin/projects/"),
+  getProject: (id: string) => fetchApi<ApiResponse<Project> | Project>(`/admin/projects/${id}/`),
   createProject: (data: Partial<Project>) =>
-    fetchApi<ApiResponse<Project>>("/admin/projects/", {
-      method: "POST",
-      body: JSON.stringify(data),
-    }),
+    mutateAndRevalidate<ApiResponse<Project> | Project>(
+      "/admin/projects/",
+      { method: "POST", body: JSON.stringify(data) },
+      ["projects"],
+      ["/", "/projects"]
+    ),
   updateProject: (id: string, data: Partial<Project>) =>
-    fetchApi<ApiResponse<Project>>(`/admin/projects/${id}/`, {
-      method: "PATCH",
-      body: JSON.stringify(data),
-    }),
+    mutateAndRevalidate<ApiResponse<Project> | Project>(
+      `/admin/projects/${id}/`,
+      { method: "PATCH", body: JSON.stringify(data) },
+      ["projects"],
+      ["/", "/projects"]
+    ),
   deleteProject: (id: string) =>
-    fetchApi<void>(`/admin/projects/${id}/`, {
-      method: "DELETE",
-    }),
+    mutateAndRevalidate<void>(
+      `/admin/projects/${id}/`,
+      { method: "DELETE" },
+      ["projects"],
+      ["/", "/projects"]
+    ),
+
+  getTechTags: () => fetchApi<ApiResponse<TechTag[]> | TechTag[]>("/admin/tech-tags/"),
+  createTechTag: (data: Partial<TechTag>) =>
+    mutateAndRevalidate<ApiResponse<TechTag> | TechTag>(
+      "/admin/tech-tags/",
+      { method: "POST", body: JSON.stringify(data) },
+      ["projects"],
+      ["/", "/projects"]
+    ),
+  updateTechTag: (id: string, data: Partial<TechTag>) =>
+    mutateAndRevalidate<ApiResponse<TechTag> | TechTag>(
+      `/admin/tech-tags/${id}/`,
+      { method: "PATCH", body: JSON.stringify(data) },
+      ["projects"],
+      ["/", "/projects"]
+    ),
+  deleteTechTag: (id: string) =>
+    mutateAndRevalidate<void>(
+      `/admin/tech-tags/${id}/`,
+      { method: "DELETE" },
+      ["projects"],
+      ["/", "/projects"]
+    ),
+
+  createProjectGalleryImage: (data: {
+    project: string;
+    image_url: string;
+    caption?: string;
+    display_order?: number;
+  }) =>
+    mutateAndRevalidate<ProjectGalleryImage>(
+      "/admin/project-gallery/",
+      { method: "POST", body: JSON.stringify(data) },
+      ["projects"],
+      ["/", "/projects"]
+    ),
+  deleteProjectGalleryImage: (id: string) =>
+    mutateAndRevalidate<void>(
+      `/admin/project-gallery/${id}/`,
+      { method: "DELETE" },
+      ["projects"],
+      ["/", "/projects"]
+    ),
 
   // Skills CRUD
-  getSkillCategories: () => fetchApi<ApiResponse<SkillCategory[]>>("/admin/skill-categories/"),
+  getSkillCategories: () =>
+    fetchApi<ApiResponse<SkillCategory[]> | SkillCategory[]>("/admin/skill-categories/"),
   createSkillCategory: (data: Partial<SkillCategory>) =>
-    fetchApi<ApiResponse<SkillCategory>>("/admin/skill-categories/", {
-      method: "POST",
-      body: JSON.stringify(data),
-    }),
+    mutateAndRevalidate<ApiResponse<SkillCategory> | SkillCategory>(
+      "/admin/skill-categories/",
+      { method: "POST", body: JSON.stringify(data) },
+      ["skills"],
+      ["/"]
+    ),
   updateSkillCategory: (id: string, data: Partial<SkillCategory>) =>
-    fetchApi<ApiResponse<SkillCategory>>(`/admin/skill-categories/${id}/`, {
-      method: "PATCH",
-      body: JSON.stringify(data),
-    }),
+    mutateAndRevalidate<ApiResponse<SkillCategory> | SkillCategory>(
+      `/admin/skill-categories/${id}/`,
+      { method: "PATCH", body: JSON.stringify(data) },
+      ["skills"],
+      ["/"]
+    ),
   deleteSkillCategory: (id: string) =>
-    fetchApi<void>(`/admin/skill-categories/${id}/`, {
-      method: "DELETE",
-    }),
+    mutateAndRevalidate<void>(
+      `/admin/skill-categories/${id}/`,
+      { method: "DELETE" },
+      ["skills"],
+      ["/"]
+    ),
 
-  getSkills: () => fetchApi<ApiResponse<Skill[]>>("/admin/skills/"),
+  getSkills: () => fetchApi<ApiResponse<Skill[]> | Skill[]>("/admin/skills/"),
   createSkill: (data: Partial<Skill>) =>
-    fetchApi<ApiResponse<Skill>>("/admin/skills/", {
-      method: "POST",
-      body: JSON.stringify(data),
-    }),
+    mutateAndRevalidate<ApiResponse<Skill> | Skill>(
+      "/admin/skills/",
+      { method: "POST", body: JSON.stringify(data) },
+      ["skills"],
+      ["/"]
+    ),
   updateSkill: (id: string, data: Partial<Skill>) =>
-    fetchApi<ApiResponse<Skill>>(`/admin/skills/${id}/`, {
-      method: "PATCH",
-      body: JSON.stringify(data),
-    }),
+    mutateAndRevalidate<ApiResponse<Skill> | Skill>(
+      `/admin/skills/${id}/`,
+      { method: "PATCH", body: JSON.stringify(data) },
+      ["skills"],
+      ["/"]
+    ),
   deleteSkill: (id: string) =>
-    fetchApi<void>(`/admin/skills/${id}/`, {
-      method: "DELETE",
-    }),
+    mutateAndRevalidate<void>(
+      `/admin/skills/${id}/`,
+      { method: "DELETE" },
+      ["skills"],
+      ["/"]
+    ),
 
   // Experience CRUD
-  getExperience: () => fetchApi<ApiResponse<Experience[]>>("/admin/experience/"),
+  getExperience: () => fetchApi<ApiResponse<Experience[]> | Experience[]>("/admin/experience/"),
   createExperience: (data: Partial<Experience>) =>
-    fetchApi<ApiResponse<Experience>>("/admin/experience/", {
-      method: "POST",
-      body: JSON.stringify(data),
-    }),
+    mutateAndRevalidate<ApiResponse<Experience> | Experience>(
+      "/admin/experience/",
+      { method: "POST", body: JSON.stringify(data) },
+      ["experience"],
+      ["/"]
+    ),
   updateExperience: (id: string, data: Partial<Experience>) =>
-    fetchApi<ApiResponse<Experience>>(`/admin/experience/${id}/`, {
-      method: "PATCH",
-      body: JSON.stringify(data),
-    }),
+    mutateAndRevalidate<ApiResponse<Experience> | Experience>(
+      `/admin/experience/${id}/`,
+      { method: "PATCH", body: JSON.stringify(data) },
+      ["experience"],
+      ["/"]
+    ),
   deleteExperience: (id: string) =>
-    fetchApi<void>(`/admin/experience/${id}/`, {
-      method: "DELETE",
-    }),
+    mutateAndRevalidate<void>(
+      `/admin/experience/${id}/`,
+      { method: "DELETE" },
+      ["experience"],
+      ["/"]
+    ),
 
   // Education CRUD
-  getEducation: () => fetchApi<ApiResponse<Education[]>>("/admin/education/"),
+  getEducation: () => fetchApi<ApiResponse<Education[]> | Education[]>("/admin/education/"),
   createEducation: (data: Partial<Education>) =>
-    fetchApi<ApiResponse<Education>>("/admin/education/", {
-      method: "POST",
-      body: JSON.stringify(data),
-    }),
+    mutateAndRevalidate<ApiResponse<Education> | Education>(
+      "/admin/education/",
+      { method: "POST", body: JSON.stringify(data) },
+      ["education"],
+      ["/"]
+    ),
   updateEducation: (id: string, data: Partial<Education>) =>
-    fetchApi<ApiResponse<Education>>(`/admin/education/${id}/`, {
-      method: "PATCH",
-      body: JSON.stringify(data),
-    }),
+    mutateAndRevalidate<ApiResponse<Education> | Education>(
+      `/admin/education/${id}/`,
+      { method: "PATCH", body: JSON.stringify(data) },
+      ["education"],
+      ["/"]
+    ),
   deleteEducation: (id: string) =>
-    fetchApi<void>(`/admin/education/${id}/`, {
-      method: "DELETE",
-    }),
+    mutateAndRevalidate<void>(
+      `/admin/education/${id}/`,
+      { method: "DELETE" },
+      ["education"],
+      ["/"]
+    ),
 
   // Certifications CRUD
-  getCertifications: () => fetchApi<ApiResponse<Certification[]>>("/admin/certifications/"),
+  getCertifications: () =>
+    fetchApi<ApiResponse<Certification[]> | Certification[]>("/admin/certifications/"),
   createCertification: (data: Partial<Certification>) =>
-    fetchApi<ApiResponse<Certification>>("/admin/certifications/", {
-      method: "POST",
-      body: JSON.stringify(data),
-    }),
+    mutateAndRevalidate<ApiResponse<Certification> | Certification>(
+      "/admin/certifications/",
+      { method: "POST", body: JSON.stringify(data) },
+      ["certifications"],
+      ["/"]
+    ),
   updateCertification: (id: string, data: Partial<Certification>) =>
-    fetchApi<ApiResponse<Certification>>(`/admin/certifications/${id}/`, {
-      method: "PATCH",
-      body: JSON.stringify(data),
-    }),
+    mutateAndRevalidate<ApiResponse<Certification> | Certification>(
+      `/admin/certifications/${id}/`,
+      { method: "PATCH", body: JSON.stringify(data) },
+      ["certifications"],
+      ["/"]
+    ),
   deleteCertification: (id: string) =>
-    fetchApi<void>(`/admin/certifications/${id}/`, {
-      method: "DELETE",
-    }),
+    mutateAndRevalidate<void>(
+      `/admin/certifications/${id}/`,
+      { method: "DELETE" },
+      ["certifications"],
+      ["/"]
+    ),
 
   // Testimonials CRUD
-  getTestimonials: () => fetchApi<ApiResponse<Testimonial[]>>("/admin/testimonials/"),
+  getTestimonials: () =>
+    fetchApi<ApiResponse<Testimonial[]> | Testimonial[]>("/admin/testimonials/"),
   createTestimonial: (data: Partial<Testimonial>) =>
-    fetchApi<ApiResponse<Testimonial>>("/admin/testimonials/", {
-      method: "POST",
-      body: JSON.stringify(data),
-    }),
+    mutateAndRevalidate<ApiResponse<Testimonial> | Testimonial>(
+      "/admin/testimonials/",
+      { method: "POST", body: JSON.stringify(data) },
+      ["testimonials"],
+      ["/"]
+    ),
   updateTestimonial: (id: string, data: Partial<Testimonial>) =>
-    fetchApi<ApiResponse<Testimonial>>(`/admin/testimonials/${id}/`, {
-      method: "PATCH",
-      body: JSON.stringify(data),
-    }),
+    mutateAndRevalidate<ApiResponse<Testimonial> | Testimonial>(
+      `/admin/testimonials/${id}/`,
+      { method: "PATCH", body: JSON.stringify(data) },
+      ["testimonials"],
+      ["/"]
+    ),
   deleteTestimonial: (id: string) =>
-    fetchApi<void>(`/admin/testimonials/${id}/`, {
-      method: "DELETE",
-    }),
+    mutateAndRevalidate<void>(
+      `/admin/testimonials/${id}/`,
+      { method: "DELETE" },
+      ["testimonials"],
+      ["/"]
+    ),
 
   // Navigation CRUD
-  getNavigation: () => fetchApi<ApiResponse<NavigationItem[]>>("/admin/navigation/"),
+  getNavigation: () =>
+    fetchApi<ApiResponse<NavigationItem[]> | NavigationItem[]>("/admin/navigation/"),
   createNavigation: (data: Partial<NavigationItem>) =>
-    fetchApi<ApiResponse<NavigationItem>>("/admin/navigation/", {
-      method: "POST",
-      body: JSON.stringify(data),
-    }),
+    mutateAndRevalidate<ApiResponse<NavigationItem> | NavigationItem>(
+      "/admin/navigation/",
+      { method: "POST", body: JSON.stringify(data) },
+      ["navigation"],
+      ["/", "/projects", "/resume"]
+    ),
   updateNavigation: (id: string, data: Partial<NavigationItem>) =>
-    fetchApi<ApiResponse<NavigationItem>>(`/admin/navigation/${id}/`, {
-      method: "PATCH",
-      body: JSON.stringify(data),
-    }),
+    mutateAndRevalidate<ApiResponse<NavigationItem> | NavigationItem>(
+      `/admin/navigation/${id}/`,
+      { method: "PATCH", body: JSON.stringify(data) },
+      ["navigation"],
+      ["/", "/projects", "/resume"]
+    ),
   deleteNavigation: (id: string) =>
-    fetchApi<void>(`/admin/navigation/${id}/`, {
-      method: "DELETE",
-    }),
+    mutateAndRevalidate<void>(
+      `/admin/navigation/${id}/`,
+      { method: "DELETE" },
+      ["navigation"],
+      ["/", "/projects", "/resume"]
+    ),
 
   // Footer
   getFooter: () => fetchApi<ApiResponse<FooterSetting>>("/admin/footer/"),
   updateFooter: (data: Partial<FooterSetting>) =>
-    fetchApi<ApiResponse<FooterSetting>>("/admin/footer/", {
-      method: "PATCH",
-      body: JSON.stringify(data),
-    }),
+    mutateAndRevalidate<ApiResponse<FooterSetting>>(
+      "/admin/footer/",
+      { method: "PATCH", body: JSON.stringify(data) },
+      ["footer"],
+      ["/", "/projects", "/resume"]
+    ),
 
   // Settings
   getSettings: () => fetchApi<ApiResponse<SiteSetting>>("/admin/settings/"),
   updateSettings: (data: Partial<SiteSetting>) =>
-    fetchApi<ApiResponse<SiteSetting>>("/admin/settings/", {
-      method: "PATCH",
-      body: JSON.stringify(data),
-    }),
+    mutateAndRevalidate<ApiResponse<SiteSetting>>(
+      "/admin/settings/",
+      { method: "PATCH", body: JSON.stringify(data) },
+      ["settings"],
+      ["/", "/projects", "/resume"]
+    ),
 
   // Contact Inquiries
   getContactMessages: (params?: { is_read?: boolean; is_archived?: boolean; q?: string }) =>
-    fetchApi<ApiResponse<ContactMessage[]>>("/admin/contact/", { params }),
+    fetchApi<ApiResponse<ContactMessage[]> | ContactMessage[]>("/admin/contact/", { params }),
   updateContactMessage: (id: string, data: Partial<ContactMessage>) =>
     fetchApi<ApiResponse<ContactMessage>>(`/admin/contact/${id}/`, {
       method: "PATCH",
@@ -252,12 +418,28 @@ export const adminApi = {
     }),
 
   // SEO
-  getSEOMetadata: () => fetchApi<ApiResponse<SEOMetadata[]>>("/admin/seo/"),
+  getSEOMetadata: () => fetchApi<ApiResponse<SEOMetadata[]> | SEOMetadata[]>("/admin/seo/"),
+  createSEOMetadata: (data: Partial<SEOMetadata>) =>
+    mutateAndRevalidate<ApiResponse<SEOMetadata> | SEOMetadata>(
+      "/admin/seo/",
+      { method: "POST", body: JSON.stringify(data) },
+      ["seo"],
+      ["/", "/projects", "/resume"]
+    ),
   updateSEOMetadata: (id: string, data: Partial<SEOMetadata>) =>
-    fetchApi<ApiResponse<SEOMetadata>>(`/admin/seo/${id}/`, {
-      method: "PATCH",
-      body: JSON.stringify(data),
-    }),
+    mutateAndRevalidate<ApiResponse<SEOMetadata> | SEOMetadata>(
+      `/admin/seo/${id}/`,
+      { method: "PATCH", body: JSON.stringify(data) },
+      ["seo"],
+      ["/", "/projects", "/resume"]
+    ),
+  deleteSEOMetadata: (id: string) =>
+    mutateAndRevalidate<void>(
+      `/admin/seo/${id}/`,
+      { method: "DELETE" },
+      ["seo"],
+      ["/", "/projects", "/resume"]
+    ),
 
   // Media Upload
   uploadMedia: async (file: File, title?: string) => {
@@ -265,13 +447,11 @@ export const adminApi = {
     formData.append("file", file);
     if (title) formData.append("title", title);
 
-    const match = typeof document !== "undefined" ? document.cookie.match(/csrftoken=([^;]+)/) : null;
+    const csrfToken = getCsrfToken();
     const headers: Record<string, string> = {};
-    if (match) headers["X-CSRFToken"] = match[1];
+    if (csrfToken) headers["X-CSRFToken"] = csrfToken;
 
-    const baseUrl = typeof window !== "undefined"
-      ? "/api/v1"
-      : (process.env.INTERNAL_API_URL ? `${process.env.INTERNAL_API_URL.replace(/\/$/, "")}/api/v1` : "http://127.0.0.1:8000/api/v1");
+    const baseUrl = getApiBaseUrl();
 
     const res = await fetch(`${baseUrl}/admin/media/upload/`, {
       method: "POST",
@@ -286,7 +466,7 @@ export const adminApi = {
     }
     return data;
   },
-  getMedia: () => fetchApi<ApiResponse<any[]>>("/admin/media/"),
+  getMedia: () => fetchApi<ApiResponse<any[]> | any[]>("/admin/media/"),
   deleteMedia: (id: string) =>
     fetchApi<void>(`/admin/media/${id}/`, {
       method: "DELETE",

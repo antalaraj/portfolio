@@ -22,11 +22,21 @@ class PublicSEOView(views.APIView):
         if not seo and page_identifier != 'global':
             seo = SEOMetadata.objects.filter(page_identifier='global').first()
         if not seo:
-            seo = SEOMetadata.objects.create(
-                page_identifier=page_identifier,
-                title="Raj Antala | AI Engineer & Data Scientist",
-                meta_description="Personal portfolio of Raj Antala — AI Engineer, Machine Learning Specialist, and Generative AI Developer."
-            )
+            if page_identifier == 'global':
+                seo = SEOMetadata.objects.create(
+                    page_identifier='global',
+                    title="Raj Antala | AI Engineer & Data Scientist",
+                    meta_description="Personal portfolio of Raj Antala — AI Engineer, Machine Learning Specialist, and Generative AI Developer."
+                )
+            else:
+                return Response({
+                    'success': True,
+                    'data': {
+                        'page_identifier': page_identifier,
+                        'title': "Raj Antala | AI Engineer & Data Scientist",
+                        'meta_description': "Personal portfolio of Raj Antala — AI Engineer, Machine Learning Specialist, and Generative AI Developer.",
+                    }
+                })
         return Response({
             'success': True,
             'data': SEOMetadataSerializer(seo).data
@@ -34,5 +44,6 @@ class PublicSEOView(views.APIView):
 
 class AdminSEOMetadataViewSet(viewsets.ModelViewSet):
     permission_classes = [IsSuperAdminUser]
+    pagination_class = None
     queryset = SEOMetadata.objects.all().order_by('page_identifier')
     serializer_class = SEOMetadataSerializer

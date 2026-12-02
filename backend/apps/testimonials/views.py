@@ -26,5 +26,6 @@ class PublicTestimonialView(views.APIView):
 
 class AdminTestimonialViewSet(viewsets.ModelViewSet):
     permission_classes = [IsSuperAdminUser]
+    pagination_class = None
     queryset = Testimonial.objects.all().order_by('display_order', '-created_at')
     serializer_class = TestimonialSerializer

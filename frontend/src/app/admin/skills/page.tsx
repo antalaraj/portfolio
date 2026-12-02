@@ -10,10 +10,10 @@ import {
   CheckCircle2,
   AlertCircle,
   FolderPlus,
-  Tag,
   Layers,
   X,
-  ExternalLink,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { adminApi } from "@/services/adminApi";
 import { Skill, SkillCategory } from "@/types";
@@ -76,10 +76,16 @@ export default function AdminSkillsPage() {
   // Save Skill
   const handleSaveSkill = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingSkill) return;
+    if (!editingSkill || !editingSkill.name?.trim() || !editingSkill.category) {
+      setMessage({ type: "error", text: "Skill Name and Category are required." });
+      return;
+    }
+    const clampedProficiency = Math.min(100, Math.max(1, Number(editingSkill.proficiency ?? 85)));
     const payload = {
       ...editingSkill,
-      proficiency: editingSkill.proficiency || 100,
+      name: editingSkill.name.trim(),
+      proficiency: clampedProficiency,
+      is_visible: editingSkill.is_visible ?? true,
     };
 
     setSavingSkill(true);
@@ -104,6 +110,21 @@ export default function AdminSkillsPage() {
       setMessage({ type: "error", text: err?.message || "Failed to save skill." });
     } finally {
       setSavingSkill(false);
+    }
+  };
+
+  // Toggle Skill Public Visibility
+  const handleToggleSkillVisibility = async (skill: Skill) => {
+    try {
+      const res = await adminApi.updateSkill(skill.id, { is_visible: !skill.is_visible });
+      const updated = (res as any)?.data || res;
+      setSkills(skills.filter(Boolean).map((s) => (s?.id === skill.id ? updated : s)));
+      setMessage({
+        type: "success",
+        text: `Skill "${skill.name}" is now ${updated.is_visible ? "visible" : "hidden"} on public site.`,
+      });
+    } catch {
+      setMessage({ type: "error", text: "Failed to toggle skill visibility." });
     }
   };
 
@@ -370,6 +391,7 @@ export default function AdminSkillsPage() {
                   <th className="py-3 px-4">Category</th>
                   <th className="py-3 px-4">Icon Name</th>
                   <th className="py-3 px-4">Proficiency</th>
+                  <th className="py-3 px-4">Visibility</th>
                   <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>
@@ -391,6 +413,24 @@ export default function AdminSkillsPage() {
                       <td className="py-3.5 px-4 font-mono text-slate-500">{s?.icon_name || "Code2"}</td>
                       <td className="py-3.5 px-4 font-mono text-slate-600">
                         {s?.proficiency ? `${s.proficiency}%` : "—"}
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleSkillVisibility(s)}
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold uppercase ${
+                            s?.is_visible !== false
+                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100"
+                              : "bg-slate-100 text-slate-500 border border-gray-200 hover:bg-slate-200"
+                          }`}
+                        >
+                          {s?.is_visible !== false ? (
+                            <Eye className="w-3 h-3" />
+                          ) : (
+                            <EyeOff className="w-3 h-3" />
+                          )}
+                          {s?.is_visible !== false ? "Visible" : "Hidden"}
+                        </button>
                       </td>
                       <td className="py-3.5 px-4 text-right space-x-1">
                         <button
@@ -570,6 +610,16 @@ export default function AdminSkillsPage() {
                   className="w-full px-3 py-2 text-sm rounded-md border border-gray-300 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
                 />
               </div>
+
+              <label className="flex items-center gap-2 pt-1">
+                <input
+                  type="checkbox"
+                  checked={editingSkill.is_visible ?? true}
+                  onChange={(e) => setEditingSkill({ ...editingSkill, is_visible: e.target.checked })}
+                  className="rounded border-gray-300 text-blue-600 focus:ring-blue-600"
+                />
+                <span className="text-xs font-semibold text-gray-700">Show on Public Portfolio</span>
+              </label>
 
               <div className="flex justify-end gap-2 pt-3 border-t border-gray-100">
                 <button

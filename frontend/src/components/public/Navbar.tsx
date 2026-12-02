@@ -33,36 +33,70 @@ export function Navbar({ items = [], resumeUrl = "/resume", avatarUrl }: NavbarP
   );
 
   useEffect(() => {
+    let rafId = 0;
+
     const handleScroll = () => {
-      setScrolled(window.scrollY > 24);
-
-      const sections = ["hero", "about", "projects", "skills", "experience", "education", "contact"];
-      const offset = 140;
-      let current = "hero";
-      for (const id of sections) {
-        const el = document.getElementById(id);
-        if (el) {
-          const rect = el.getBoundingClientRect();
-          if (rect.top <= offset && rect.bottom > 80) {
-            current = id;
-          }
-        }
-      }
-      setActiveSection(current);
-
-      const projectsEl = document.getElementById("projects");
-      if (projectsEl) {
-        const rect = projectsEl.getBoundingClientRect();
-        setOnDarkSection(rect.top <= 48 && rect.bottom > 48);
-      } else {
-        setOnDarkSection(false);
-      }
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = 0;
+        const isScrolled = window.scrollY > 24;
+        setScrolled((prev) => (prev === isScrolled ? prev : isScrolled));
+      });
     };
 
     handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
+
+    const sectionIds = ["hero", "about", "projects", "skills", "experience", "education", "contact"];
+    const sectionObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setActiveSection(entry.target.id);
+          }
+        }
+      },
+      { rootMargin: "-140px 0px -65% 0px", threshold: 0 }
+    );
+
+    for (const id of sectionIds) {
+      const el = document.getElementById(id);
+      if (el) sectionObserver.observe(el);
+    }
+
+    const projectsEl = document.getElementById("projects");
+    let darkObserver: IntersectionObserver | null = null;
+    if (projectsEl) {
+      const bottomPx = Math.max(100, window.innerHeight - 54);
+      darkObserver = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            setOnDarkSection(entry.isIntersecting);
+          }
+        },
+        { rootMargin: `-48px 0px -${bottomPx}px 0px`, threshold: 0 }
+      );
+      darkObserver.observe(projectsEl);
+    }
+
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", handleScroll);
+      sectionObserver.disconnect();
+      darkObserver?.disconnect();
+    };
   }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setIsOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen]);
 
   const handleAnchorClick = (e: MouseEvent<HTMLAnchorElement>, destination: string) => {
     setIsOpen(false);

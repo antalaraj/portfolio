@@ -5,8 +5,8 @@ from dotenv import load_dotenv
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
-# Load environment variables from .env file
-load_dotenv(BASE_DIR / '.env', override=True)
+# Load environment variables from .env file without overriding explicit process environment variables
+load_dotenv(BASE_DIR / '.env')
 
 SECRET_KEY = os.getenv('DJANGO_SECRET_KEY') or os.getenv('SECRET_KEY', 'default-unsafe-dev-key')
 DEBUG = os.getenv('DJANGO_DEBUG', 'True') == 'True'
@@ -144,7 +144,7 @@ REST_FRAMEWORK = {
         'rest_framework.throttling.UserRateThrottle',
     ],
     'DEFAULT_THROTTLE_RATES': {
-        'anon': '60/minute',
+        'anon': '300/minute',
         'user': '300/minute',
         'contact': '5/hour',
         'login': '5/minute',

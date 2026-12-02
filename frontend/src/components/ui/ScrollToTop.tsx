@@ -14,22 +14,39 @@ export function ScrollToTop() {
   const [onDark, setOnDark] = useState(false);
 
   useEffect(() => {
+    let rafId = 0;
     const onScroll = () => {
-      setVisible(window.scrollY > 480);
-
-      const projectsEl = document.getElementById("projects");
-      if (projectsEl) {
-        const rect = projectsEl.getBoundingClientRect();
-        const triggerY = window.innerHeight - 40;
-        setOnDark(rect.top <= triggerY && rect.bottom >= triggerY);
-      } else {
-        setOnDark(false);
-      }
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = 0;
+        const shouldShow = window.scrollY > 480;
+        setVisible((prev) => (prev === shouldShow ? prev : shouldShow));
+      });
     };
 
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+
+    const projectsEl = document.getElementById("projects");
+    let darkObserver: IntersectionObserver | null = null;
+    if (projectsEl) {
+      const topOffset = Math.max(100, window.innerHeight - 60);
+      darkObserver = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            setOnDark(entry.isIntersecting);
+          }
+        },
+        { rootMargin: `-${topOffset}px 0px -20px 0px`, threshold: 0 }
+      );
+      darkObserver.observe(projectsEl);
+    }
+
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", onScroll);
+      darkObserver?.disconnect();
+    };
   }, [pathname]);
 
   if (pathname?.startsWith("/admin")) return null;

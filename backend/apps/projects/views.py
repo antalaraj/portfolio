@@ -58,7 +58,8 @@ class PublicProjectDetailView(views.APIView):
 
 class AdminProjectViewSet(viewsets.ModelViewSet):
     permission_classes = [IsSuperAdminUser]
-    queryset = Project.objects.all().order_by('display_order', '-created_at')
+    pagination_class = None
+    queryset = Project.objects.prefetch_related('technologies', 'gallery_images').all().order_by('display_order', '-created_at')
 
     def get_serializer_class(self):
         if self.action in ['retrieve', 'create', 'update', 'partial_update']:
@@ -67,10 +68,12 @@ class AdminProjectViewSet(viewsets.ModelViewSet):
 
 class AdminTechTagViewSet(viewsets.ModelViewSet):
     permission_classes = [IsSuperAdminUser]
+    pagination_class = None
     queryset = TechTag.objects.all()
     serializer_class = TechTagSerializer
 
 class AdminProjectGalleryImageViewSet(viewsets.ModelViewSet):
     permission_classes = [IsSuperAdminUser]
+    pagination_class = None
     queryset = ProjectGalleryImage.objects.all()
     serializer_class = ProjectGalleryImageSerializer

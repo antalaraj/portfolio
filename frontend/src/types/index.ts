@@ -250,4 +250,5 @@ export interface User {
   last_name: string;
   is_staff: boolean;
   is_superuser: boolean;
+  role?: "superadmin" | "admin" | "viewer";
 }

@@ -53,6 +53,7 @@ class PublicContactSubmitView(views.APIView):
 
 class AdminContactMessageViewSet(viewsets.ModelViewSet):
     permission_classes = [IsSuperAdminUser]
+    pagination_class = None
     queryset = ContactMessage.objects.all().order_by('-created_at')
     serializer_class = ContactMessageSerializer
 

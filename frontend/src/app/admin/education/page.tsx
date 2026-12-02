@@ -1,7 +1,17 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { GraduationCap, Plus, Trash2, Edit2, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
+import {
+  GraduationCap,
+  Plus,
+  Trash2,
+  Edit2,
+  Loader2,
+  CheckCircle2,
+  AlertCircle,
+  Eye,
+  EyeOff,
+} from "lucide-react";
 import { adminApi } from "@/services/adminApi";
 import { Education } from "@/types";
 
@@ -31,20 +41,45 @@ export default function AdminEducationPage() {
     fetchEducation();
   }, []);
 
+  const handleToggleStatus = async (edu: Education) => {
+    const nextStatus = edu.status === "published" ? "draft" : "published";
+    try {
+      const res = await adminApi.updateEducation(edu.id, { status: nextStatus });
+      const updated = (res as any)?.data || res;
+      setItems(items.filter(Boolean).map((i) => (i.id === edu.id ? updated : i)));
+      setMessage({ type: "success", text: `"${edu.degree}" status set to ${nextStatus}.` });
+    } catch {
+      setMessage({ type: "error", text: "Failed to update status." });
+    }
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingEdu) return;
+
+    if (editingEdu.start_date && editingEdu.end_date && editingEdu.end_date < editingEdu.start_date) {
+      setMessage({ type: "error", text: "End date cannot be earlier than start date." });
+      return;
+    }
+
     setSaving(true);
+    const payload: Partial<Education> = {
+      ...editingEdu,
+      end_date: editingEdu.end_date || null,
+      display_order: Number(editingEdu.display_order ?? 1),
+      status: editingEdu.status || "published",
+    };
+
     try {
       if (isNew) {
-        const res = await adminApi.createEducation(editingEdu);
+        const res = await adminApi.createEducation(payload);
         const createdEdu = (res as any)?.data || res;
         if (createdEdu && typeof createdEdu === "object") {
           setItems([createdEdu, ...items.filter(Boolean)]);
         }
         setMessage({ type: "success", text: "Education added successfully!" });
       } else {
-        const res = await adminApi.updateEducation(editingEdu.id!, editingEdu);
+        const res = await adminApi.updateEducation(editingEdu.id!, payload);
         const updatedEdu = (res as any)?.data || res;
         setItems(items.filter(Boolean).map((i) => (i.id === editingEdu.id ? updatedEdu : i)));
         setMessage({ type: "success", text: "Education updated successfully!" });
@@ -77,7 +112,7 @@ export default function AdminEducationPage() {
             Education Management
           </h2>
           <p className="text-xs text-slate-500 mt-1">
-            Manage academic degrees, institutions, GPA scores, and coursework summaries.
+            Manage academic degrees, institutions, GPA scores, status, and coursework summaries.
           </p>
         </div>
 
@@ -136,21 +171,46 @@ export default function AdminEducationPage() {
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 border-b border-gray-100 text-slate-500 font-semibold uppercase tracking-wider text-[11px]">
                 <tr>
-                  <th className="py-3 px-4">Degree & Field</th>
+                  <th className="py-3 px-4">Degree &amp; Field</th>
                   <th className="py-3 px-4">Institution</th>
-                  <th className="py-3 px-4">Grade / GPA</th>
+                  <th className="py-3 px-4">Period</th>
+                  <th className="py-3 px-4">Status</th>
+                  <th className="py-3 px-4">Order</th>
                   <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {items.filter(Boolean).map((edu) => (
-                  <tr key={edu.id || Math.random()} className="hover:bg-slate-50/50 transition-colors">
+                  <tr key={edu.id} className="hover:bg-slate-50/50 transition-colors">
                     <td className="py-3.5 px-4 font-bold text-gray-900">
                       <div>{edu.degree || "Untitled Degree"}</div>
-                      <div className="text-[11px] text-slate-400 font-normal">{edu.field_of_study || ""}</div>
+                      <div className="text-[11px] text-slate-400 font-normal">
+                        {edu.field_of_study || ""}
+                      </div>
                     </td>
                     <td className="py-3.5 px-4 text-slate-600">{edu.institution}</td>
-                    <td className="py-3.5 px-4 font-mono text-emerald-600 font-semibold">{edu.grade || "—"}</td>
+                    <td className="py-3.5 px-4 font-mono text-slate-500 text-[11px]">
+                      {edu.start_date} – {edu.end_date || "Present"}
+                    </td>
+                    <td className="py-3.5 px-4">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleStatus(edu)}
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold uppercase ${
+                          edu.status === "published"
+                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100"
+                            : "bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100"
+                        }`}
+                      >
+                        {edu.status === "published" ? (
+                          <Eye className="w-3 h-3" />
+                        ) : (
+                          <EyeOff className="w-3 h-3" />
+                        )}
+                        {edu.status || "published"}
+                      </button>
+                    </td>
+                    <td className="py-3.5 px-4 font-mono">{edu.display_order ?? 0}</td>
                     <td className="py-3.5 px-4 text-right space-x-1">
                       <button
                         onClick={() => {
@@ -178,7 +238,7 @@ export default function AdminEducationPage() {
 
       {editingEdu && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/40 backdrop-blur-xs">
-          <div className="bg-white rounded-xl border border-gray-200 shadow-xl max-w-lg w-full p-6 space-y-4 text-xs">
+          <div className="bg-white rounded-xl border border-gray-200 shadow-xl max-w-lg w-full p-6 max-h-[90vh] overflow-y-auto space-y-4 text-xs">
             <h3 className="text-base font-bold text-gray-900">
               {isNew ? "Add Education" : `Edit Education: ${editingEdu.degree || "Untitled"}`}
             </h3>
@@ -207,9 +267,10 @@ export default function AdminEducationPage() {
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-gray-800 mb-1">Field of Study</label>
+                  <label className="block font-semibold text-gray-800 mb-1">Field of Study *</label>
                   <input
                     type="text"
+                    required
                     value={editingEdu.field_of_study || ""}
                     onChange={(e) => setEditingEdu({ ...editingEdu, field_of_study: e.target.value })}
                     className="w-full px-3 py-2 text-sm rounded-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
@@ -219,7 +280,7 @@ export default function AdminEducationPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <label className="block font-semibold text-gray-800 mb-1">Start Date</label>
+                  <label className="block font-semibold text-gray-800 mb-1">Start Date *</label>
                   <input
                     type="date"
                     required
@@ -232,10 +293,25 @@ export default function AdminEducationPage() {
                   <label className="block font-semibold text-gray-800 mb-1">End Date</label>
                   <input
                     type="date"
+                    disabled={editingEdu.end_date === null}
                     value={editingEdu.end_date || ""}
                     onChange={(e) => setEditingEdu({ ...editingEdu, end_date: e.target.value })}
-                    className="w-full px-3 py-2 text-sm rounded-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                    className="w-full px-3 py-2 text-sm rounded-md border border-gray-300 disabled:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
                   />
+                  <label className="flex items-center gap-1.5 mt-1.5">
+                    <input
+                      type="checkbox"
+                      checked={editingEdu.end_date === null}
+                      onChange={(e) =>
+                        setEditingEdu({
+                          ...editingEdu,
+                          end_date: e.target.checked ? null : editingEdu.start_date || "",
+                        })
+                      }
+                      className="rounded border-gray-300 text-blue-600"
+                    />
+                    <span className="text-[11px] text-slate-600">Currently Pursuing</span>
+                  </label>
                 </div>
                 <div>
                   <label className="block font-semibold text-gray-800 mb-1">Grade / GPA</label>
@@ -244,6 +320,36 @@ export default function AdminEducationPage() {
                     value={editingEdu.grade || ""}
                     onChange={(e) => setEditingEdu({ ...editingEdu, grade: e.target.value })}
                     placeholder="e.g. 8.8 / 10"
+                    className="w-full px-3 py-2 text-sm rounded-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block font-semibold text-gray-800 mb-1">Publish Status</label>
+                  <select
+                    value={editingEdu.status || "published"}
+                    onChange={(e) => setEditingEdu({ ...editingEdu, status: e.target.value })}
+                    className="w-full px-3 py-2 text-sm rounded-md border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                  >
+                    <option value="published">Published</option>
+                    <option value="draft">Draft</option>
+                    <option value="archived">Archived</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-semibold text-gray-800 mb-1">Display Order</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={editingEdu.display_order ?? 1}
+                    onChange={(e) =>
+                      setEditingEdu({
+                        ...editingEdu,
+                        display_order: parseInt(e.target.value, 10) || 0,
+                      })
+                    }
                     className="w-full px-3 py-2 text-sm rounded-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
                   />
                 </div>

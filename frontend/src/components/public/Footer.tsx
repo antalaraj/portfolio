@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { Mail, Shield } from "lucide-react";
+import { Mail } from "lucide-react";
 import { GithubIcon, LinkedinIcon } from "@/components/ui/Icons";
+import { AdminFooterLink } from "@/components/public/AdminFooterLink";
 import { FooterSetting, NavigationItem, Profile } from "@/types";
 
 interface FooterProps {
@@ -60,7 +61,7 @@ export function Footer({ setting, profile }: FooterProps) {
   ];
 
   return (
-    <footer className="bg-white border-t border-gray-100">
+    <footer className="below-fold-auto bg-white border-t border-gray-100">
       {/* Main footer content */}
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14 md:py-16">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 items-start">
@@ -75,7 +76,7 @@ export function Footer({ setting, profile }: FooterProps) {
                 {fullName}
               </span>
             </Link>
-            <p className="text-sm text-slate-500 max-w-xs leading-relaxed">{description}</p>
+            <p className="text-sm text-slate-600 max-w-xs leading-relaxed">{description}</p>
 
             {/* Social links */}
             <div className="flex items-center gap-2 mt-6">
@@ -121,7 +122,7 @@ export function Footer({ setting, profile }: FooterProps) {
                 <li key={item.label}>
                   <Link
                     href={item.href}
-                    className="text-sm text-slate-500 hover:text-blue-600 transition-colors inline-flex items-center gap-1 group"
+                    className="text-sm text-slate-600 hover:text-blue-600 transition-colors inline-flex items-center gap-1 group"
                   >
                     {item.label}
                   </Link>
@@ -137,21 +138,12 @@ export function Footer({ setting, profile }: FooterProps) {
                 <li key={item.label}>
                   <Link
                     href={item.href}
-                    className="text-sm text-slate-500 hover:text-blue-600 transition-colors"
+                    className="text-sm text-slate-600 hover:text-blue-600 transition-colors"
                   >
                     {item.label}
                   </Link>
                 </li>
               ))}
-              <li>
-                <Link
-                  href="/admin"
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-blue-600 transition-colors"
-                >
-                  <Shield className="w-3 h-3" />
-                  CMS Admin
-                </Link>
-              </li>
             </ul>
           </div>
         </div>
@@ -161,8 +153,10 @@ export function Footer({ setting, profile }: FooterProps) {
       <div className="border-t border-gray-100">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="text-xs text-slate-600">{copyright}</div>
-          <div className="text-xs text-slate-600">
-            Built with Next.js, Django &amp; Neon PostgreSQL
+          <div className="flex items-center gap-3 text-xs text-slate-600">
+            <span>Built with Next.js, Django &amp; Neon PostgreSQL</span>
+            <span className="text-slate-300" aria-hidden="true">·</span>
+            <AdminFooterLink />
           </div>
         </div>
       </div>

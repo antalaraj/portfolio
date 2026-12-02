@@ -14,9 +14,11 @@ import {
   Lock,
 } from "lucide-react";
 import { adminApi } from "@/services/adminApi";
+import { useAdminAuth } from "@/context/AdminAuthContext";
 import { SiteSetting } from "@/types";
 
 export default function AdminSettingsPage() {
+  const { user } = useAdminAuth();
   const [settings, setSettings] = useState<Partial<SiteSetting>>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -63,6 +65,14 @@ export default function AdminSettingsPage() {
     e.preventDefault();
     setPasswordMessage(null);
 
+    if (!currentPassword.trim()) {
+      setPasswordMessage({
+        type: "error",
+        text: "Please enter your current password.",
+      });
+      return;
+    }
+
     if (newPassword.length < 8) {
       setPasswordMessage({
         type: "error",
@@ -82,23 +92,22 @@ export default function AdminSettingsPage() {
     setResettingPassword(true);
     try {
       await adminApi.changePassword({
-        current_password: currentPassword || undefined,
+        current_password: currentPassword,
         new_password: newPassword,
         confirm_password: confirmPassword,
       });
 
       setPasswordMessage({
         type: "success",
-        text: "Admin password successfully updated! Your active session has been securely refreshed.",
+        text: "Admin password updated successfully! Your active session has been refreshed.",
       });
-      // Clear password fields on success
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
     } catch (err: any) {
       setPasswordMessage({
         type: "error",
-        text: err?.message || "Failed to reset password. Please check your inputs.",
+        text: err?.message || "Failed to update password. Please check your inputs.",
       });
     } finally {
       setResettingPassword(false);
@@ -243,7 +252,7 @@ export default function AdminSettingsPage() {
           </div>
           <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
             <ShieldCheck className="w-3 h-3" />
-            SuperAdmin Rights Active
+            {user?.is_superuser ? "SuperAdmin Session" : "Admin Session"}
           </span>
         </div>
 
@@ -279,7 +288,7 @@ export default function AdminSettingsPage() {
           <div className="bg-slate-50 border border-slate-200/80 rounded-lg p-3.5 flex items-start gap-3">
             <Lock className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
             <div className="text-[11px] text-slate-600 leading-relaxed">
-              <span className="font-semibold text-gray-800">Master Password Rights:</span> As an authenticated SuperAdmin, you can update your master credentials at any time. Session cookies are automatically refreshed upon update so you stay signed in seamlessly.
+              <span className="font-semibold text-gray-800">Credential Security:</span> Enter your current password to verify your identity before updating credentials. Active session cookies rotate automatically on save.
             </div>
           </div>
 
@@ -287,15 +296,16 @@ export default function AdminSettingsPage() {
           <div>
             <div className="flex items-center justify-between mb-1">
               <label className="font-semibold text-gray-800">
-                Current Password <span className="text-slate-400 font-normal">(optional for SuperAdmin)</span>
+                Current Password *
               </label>
             </div>
             <div className="relative">
               <input
                 type={showCurrentPassword ? "text" : "password"}
+                required
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
-                placeholder="Leave blank to directly reset password"
+                placeholder="Enter current password"
                 className="w-full pl-3 pr-10 py-2 text-sm rounded-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition-all"
               />
               <button
@@ -383,11 +393,11 @@ export default function AdminSettingsPage() {
           {/* Reset Action */}
           <div className="flex items-center justify-between pt-4 border-t border-gray-100">
             <div className="text-[11px] text-slate-400">
-              Credentials: <span className="font-semibold text-slate-600">rajantala</span>
+              Account: <span className="font-semibold text-slate-600">{user?.username || "—"}</span>
             </div>
             <button
               type="submit"
-              disabled={resettingPassword || !newPassword || !confirmPassword}
+              disabled={resettingPassword || !currentPassword || !newPassword || !confirmPassword}
               className="inline-flex items-center gap-1.5 px-6 py-2.5 text-xs font-semibold rounded-md bg-blue-600 text-white hover:bg-blue-700 shadow-2xs transition-colors disabled:opacity-50"
             >
               {resettingPassword ? (

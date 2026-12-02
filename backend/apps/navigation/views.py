@@ -30,5 +30,6 @@ class PublicNavigationView(views.APIView):
 
 class AdminNavigationViewSet(viewsets.ModelViewSet):
     permission_classes = [IsSuperAdminUser]
+    pagination_class = None
     queryset = NavigationItem.objects.all().order_by('display_order')
     serializer_class = NavigationItemSerializer

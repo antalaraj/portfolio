@@ -18,6 +18,10 @@ class MediaAssetSerializer(serializers.ModelSerializer):
 
 class AdminMediaUploadView(views.APIView):
     permission_classes = [IsSuperAdminUser]
+    ALLOWED_IMAGE_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.webp', '.gif', '.avif'}
+    ALLOWED_DOC_EXTENSIONS = {'.pdf'}
+    ALLOWED_IMAGE_MIMES = {'image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'}
+    ALLOWED_DOC_MIMES = {'application/pdf'}
 
     def post(self, request):
         uploaded_file = request.FILES.get('file')
@@ -41,8 +45,20 @@ class AdminMediaUploadView(views.APIView):
             }, status=status.HTTP_400_BAD_REQUEST)
 
         title = request.data.get('title') or getattr(uploaded_file, 'name', 'Uploaded File')
-        content_type = getattr(uploaded_file, 'content_type', '') or ''
-        is_image = bool(content_type and content_type.startswith('image/'))
+        ext = os.path.splitext(getattr(uploaded_file, 'name', ''))[1].lower()
+        content_type = (getattr(uploaded_file, 'content_type', '') or '').lower().split(';')[0].strip()
+
+        is_image = ext in self.ALLOWED_IMAGE_EXTENSIONS and (not content_type or content_type in self.ALLOWED_IMAGE_MIMES)
+        is_doc = ext in self.ALLOWED_DOC_EXTENSIONS and (not content_type or content_type in self.ALLOWED_DOC_MIMES)
+        if not (is_image or is_doc):
+            return Response({
+                'success': False,
+                'error': {
+                    'code': 'INVALID_FILE_TYPE',
+                    'message': 'Only JPG, PNG, WebP, GIF, AVIF images and PDF documents are allowed.'
+                }
+            }, status=status.HTTP_400_BAD_REQUEST)
+
         file_type = 'image' if is_image else 'document'
 
         file_url = None
@@ -78,20 +94,26 @@ class AdminMediaUploadView(views.APIView):
                 public_id = upload_result.get('public_id', '')
                 width = upload_result.get('width')
                 height = upload_result.get('height')
-            except Exception as e:
-                # If Cloudinary upload fails, fallback to local storage so the user experience is uninterrupted
-                ext = os.path.splitext(getattr(uploaded_file, 'name', 'file.bin'))[1]
+            except Exception:
+                # If Cloudinary fails in debug/local mode, fallback to local storage; otherwise fail cleanly
+                if not getattr(settings, 'DEBUG', False):
+                    return Response({
+                        'success': False,
+                        'error': {
+                            'code': 'UPLOAD_FAILED',
+                            'message': 'Cloud media upload failed. Please retry.'
+                        }
+                    }, status=status.HTTP_502_BAD_GATEWAY)
                 unique_name = f"{uuid.uuid4().hex}{ext}"
                 saved_path = default_storage.save(f"uploads/{unique_name}", uploaded_file)
-                file_url = request.build_absolute_uri(settings.MEDIA_URL + saved_path)
+                file_url = f"{settings.MEDIA_URL.rstrip('/')}/{saved_path.lstrip('/')}"
                 public_id = saved_path
                 width, height = None, None
         else:
-            # Local media fallback for offline / development
-            ext = os.path.splitext(getattr(uploaded_file, 'name', 'file.bin'))[1]
+            # Local media storage for offline / development
             unique_name = f"{uuid.uuid4().hex}{ext}"
             saved_path = default_storage.save(f"uploads/{unique_name}", uploaded_file)
-            file_url = request.build_absolute_uri(settings.MEDIA_URL + saved_path)
+            file_url = f"{settings.MEDIA_URL.rstrip('/')}/{saved_path.lstrip('/')}"
             public_id = saved_path
             width, height = None, None
 
@@ -122,6 +144,7 @@ class AdminMediaUploadView(views.APIView):
 
 class AdminMediaAssetViewSet(viewsets.ModelViewSet):
     permission_classes = [IsSuperAdminUser]
+    pagination_class = None
     queryset = MediaAsset.objects.all().order_by('-created_at')
     serializer_class = MediaAssetSerializer
 
