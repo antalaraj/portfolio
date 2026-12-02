@@ -1,6 +1,11 @@
 "use client";
 
 import { useEffect, useRef, ReactNode } from "react";
+import {
+  DESKTOP_CINEMATIC_MEDIA,
+  shouldEnableDesktopMotion,
+  subscribeDesktopMotionCapability,
+} from "@/lib/deviceCapabilities";
 
 interface ExperienceProgressLineProps {
   itemCount: number;
@@ -16,52 +21,82 @@ export function ExperienceProgressLine({ itemCount, children }: ExperienceProgre
     const line = progressLineRef.current;
     if (!container || !line) return;
 
-    const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReduced || window.innerWidth < 1024) {
+    let isMounted = true;
+    let initStarted = false;
+    let observer: IntersectionObserver | null = null;
+    let revertMm: (() => void) | null = null;
+
+    const teardown = () => {
+      observer?.disconnect();
+      observer = null;
+      initStarted = false;
+      revertMm?.();
+      revertMm = null;
       line.style.transform = "scaleY(1)";
-      return;
+    };
+
+    const startObserver = () => {
+      if (!isMounted || initStarted || !shouldEnableDesktopMotion()) {
+        line.style.transform = "scaleY(1)";
+        return;
+      }
+      initStarted = true;
+      observer = new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((e) => e.isIntersecting)) return;
+          observer?.disconnect();
+          observer = null;
+          void Promise.all([import("gsap"), import("gsap/ScrollTrigger")]).then(
+            ([{ default: gsap }, { ScrollTrigger }]) => {
+              if (!isMounted || !shouldEnableDesktopMotion()) return;
+              gsap.registerPlugin(ScrollTrigger);
+              const mm = gsap.matchMedia();
+              mm.add(DESKTOP_CINEMATIC_MEDIA, () => {
+                const tween = gsap.fromTo(
+                  line,
+                  { scaleY: 0 },
+                  {
+                    scaleY: 1,
+                    ease: "none",
+                    scrollTrigger: {
+                      trigger: container,
+                      start: "top 80%",
+                      end: "bottom 55%",
+                      scrub: 0.6,
+                      invalidateOnRefresh: true,
+                    },
+                  }
+                );
+                return () => {
+                  tween.kill();
+                  line.style.transform = "scaleY(1)";
+                };
+              });
+              revertMm = () => mm.revert();
+            }
+          );
+        },
+        { rootMargin: "350px 0px" }
+      );
+      observer.observe(container);
+    };
+
+    if (shouldEnableDesktopMotion()) {
+      startObserver();
+    } else {
+      line.style.transform = "scaleY(1)";
     }
 
-    let cancelled = false;
-    let revertCtx: (() => void) | null = null;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (!entries.some((e) => e.isIntersecting)) return;
-        observer.disconnect();
-        void Promise.all([import("gsap"), import("gsap/ScrollTrigger")]).then(
-          ([{ default: gsap }, { ScrollTrigger }]) => {
-            if (cancelled) return;
-            gsap.registerPlugin(ScrollTrigger);
-            const ctx = gsap.context(() => {
-              gsap.fromTo(
-                line,
-                { scaleY: 0 },
-                {
-                  scaleY: 1,
-                  ease: "none",
-                  scrollTrigger: {
-                    trigger: container,
-                    start: "top 80%",
-                    end: "bottom 55%",
-                    scrub: 0.6,
-                  },
-                }
-              );
-            }, timelineRef);
-            revertCtx = () => ctx.revert();
-          }
-        );
-      },
-      { rootMargin: "350px 0px" }
-    );
-
-    observer.observe(container);
+    const unsubscribe = subscribeDesktopMotionCapability((enabled) => {
+      if (!isMounted) return;
+      if (enabled) startObserver();
+      else teardown();
+    });
 
     return () => {
-      cancelled = true;
-      observer.disconnect();
-      revertCtx?.();
+      isMounted = false;
+      unsubscribe();
+      teardown();
     };
   }, [itemCount]);
 

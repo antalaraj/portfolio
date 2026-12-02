@@ -10,6 +10,11 @@ import { Profile } from "@/types";
 import { resolveMediaUrl } from "@/lib/utils";
 import { resolveHeroPresentation } from "@/lib/siteContent";
 import { MagneticButton } from "@/components/ui/MagneticButton";
+import {
+  DESKTOP_CINEMATIC_MEDIA,
+  shouldEnableDesktopMotion,
+  subscribeDesktopMotionCapability,
+} from "@/lib/deviceCapabilities";
 
 const HeroNeuralCanvas = dynamic(
   () => import("@/components/public/HeroNeuralCanvas").then((m) => m.HeroNeuralCanvas),
@@ -104,32 +109,38 @@ export function HeroSection({
   const displayName = hero.displayName;
   const shortIntro = hero.shortIntro;
 
-  // Deferred desktop-only scroll parallax so mobile initial FCP/LCP runs 0 KB GSAP
+  // Deferred desktop-only scroll parallax gated on (min-width: 1024px) and (hover: hover) and (pointer: fine)
   useEffect(() => {
     const section = sectionRef.current;
     const imageWrap = imageWrapRef.current;
     if (!section || !imageWrap) return;
 
-    if (
-      window.innerWidth < 1024 ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      return;
-    }
+    let isMounted = true;
+    let delayTimer: number | null = null;
+    let revertMm: (() => void) | null = null;
 
-    let cancelled = false;
-    let revertCtx: (() => void) | null = null;
+    const teardown = () => {
+      if (delayTimer !== null) {
+        window.clearTimeout(delayTimer);
+        delayTimer = null;
+      }
+      revertMm?.();
+      revertMm = null;
+      imageWrap.style.transform = "";
+    };
 
-    const timer = window.setTimeout(async () => {
+    const initParallax = async () => {
+      if (!isMounted || revertMm || !shouldEnableDesktopMotion()) return;
       try {
         const [{ default: gsap }, { ScrollTrigger }] = await Promise.all([
           import("gsap"),
           import("gsap/ScrollTrigger"),
         ]);
-        if (cancelled) return;
+        if (!isMounted || !shouldEnableDesktopMotion() || revertMm) return;
         gsap.registerPlugin(ScrollTrigger);
-        const ctx = gsap.context(() => {
-          gsap.to(imageWrap, {
+        const mm = gsap.matchMedia();
+        mm.add(DESKTOP_CINEMATIC_MEDIA, () => {
+          const tween = gsap.to(imageWrap, {
             y: 40,
             ease: "none",
             scrollTrigger: {
@@ -137,31 +148,50 @@ export function HeroSection({
               start: "top top",
               end: "bottom top",
               scrub: 0.6,
+              invalidateOnRefresh: true,
             },
           });
-        }, sectionRef);
-        revertCtx = () => ctx.revert();
+          return () => {
+            tween.kill();
+            gsap.set(imageWrap, { clearProps: "transform" });
+          };
+        });
+        revertMm = () => mm.revert();
       } catch {
         // Fallback silently without scroll parallax
       }
-    }, 900);
+    };
+
+    const scheduleInit = () => {
+      if (!shouldEnableDesktopMotion() || revertMm) return;
+      if (delayTimer === null) {
+        delayTimer = window.setTimeout(() => {
+          delayTimer = null;
+          void initParallax();
+        }, 900);
+      }
+    };
+
+    if (shouldEnableDesktopMotion()) {
+      scheduleInit();
+    }
+
+    const unsubscribe = subscribeDesktopMotionCapability((enabled) => {
+      if (!isMounted) return;
+      if (enabled) scheduleInit();
+      else teardown();
+    });
 
     return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-      revertCtx?.();
+      isMounted = false;
+      unsubscribe();
+      teardown();
     };
   }, []);
 
-  // Very subtle desktop cursor interaction on portrait
+  // Subtle desktop cursor interaction on portrait (disabled on touch devices & reduced motion)
   const handlePortraitMove = (e: MouseEvent<HTMLDivElement>) => {
-    if (typeof window === "undefined") return;
-    if (
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
-      window.matchMedia("(hover: none)").matches
-    ) {
-      return;
-    }
+    if (!shouldEnableDesktopMotion()) return;
     const inner = imageInnerRef.current;
     if (!inner) return;
     const rect = inner.getBoundingClientRect();

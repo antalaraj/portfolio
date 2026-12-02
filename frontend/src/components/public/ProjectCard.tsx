@@ -10,59 +10,21 @@ import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import { MagneticButton } from "@/components/ui/MagneticButton";
 import { DEFAULT_SECTION_COPY, strVal } from "@/lib/siteContent";
 import {
+  DESKTOP_CINEMATIC_MEDIA,
+  matchesDesktopCinematic,
+  shouldEnableDesktopMotion,
+  subscribeDesktopMotionCapability,
+} from "@/lib/deviceCapabilities";
+import {
   getProjectCaseSpec,
   parseProjectMarkdown,
   isRealProjectImageUrl,
-  ProjectCaseSpec,
 } from "@/lib/projectData";
 import {
   ProjectArchitectureStage,
   ProjectCardMiniDiagram,
 } from "@/components/public/ProjectArchitectureStage";
 import { ProjectTiltCard } from "@/components/public/ProjectTiltCard";
-
-function DeferredMobileStage({ project, spec }: { project: Project; spec: ProjectCaseSpec }) {
-  const hostRef = useRef<HTMLDivElement>(null);
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    const el = hostRef.current;
-    if (!el || mounted) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          setMounted(true);
-          observer.disconnect();
-        }
-      },
-      { rootMargin: "700px 0px" }
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [mounted]);
-
-  if (mounted) {
-    return <ProjectArchitectureStage project={project} spec={spec} variant="showcase" />;
-  }
-
-  return (
-    <div
-      ref={hostRef}
-      className="min-h-[340px] rounded-2xl bg-[#0B0B10] border border-white/10 p-5 flex flex-col justify-between relative overflow-hidden"
-    >
-      <div
-        aria-hidden="true"
-        className="absolute top-0 left-0 right-0 h-[3px]"
-        style={{ backgroundColor: spec.stripe }}
-      />
-      <div className="flex items-center justify-between text-[11px] font-mono-tech text-zinc-400">
-        <span>{spec.category}</span>
-        <span>4-Stage System Flow</span>
-      </div>
-      <div className="text-xs font-mono-tech text-zinc-400">{project.slug}</div>
-    </div>
-  );
-}
 
 interface ProjectShowcaseProps {
   projects: Project[];
@@ -85,6 +47,7 @@ export function CinematicProjectShowcase({
 }: ProjectShowcaseProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const pinStageRef = useRef<HTMLDivElement>(null);
+  const stageScaleRef = useRef<HTMLDivElement>(null);
   const stRef = useRef<ScrollTriggerType | null>(null);
 
   const pCopy = DEFAULT_SECTION_COPY.projects;
@@ -115,29 +78,49 @@ export function CinematicProjectShowcase({
   const total = enrichedProjects.length;
 
   const [activeIdx, setActiveIdx] = useState(0);
-  const [scrollScale, setScrollScale] = useState(1);
 
   useEffect(() => {
     const stage = pinStageRef.current;
     if (!stage || total <= 1) return;
 
-    const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReduced || window.innerWidth < 1024) return;
-
-    let cancelled = false;
+    let isMounted = true;
+    let initInFlight = false;
+    let delayTimer: number | null = null;
     let revertMm: (() => void) | null = null;
+    let refreshFn: (() => void) | null = null;
+
+    const teardownPin = () => {
+      if (delayTimer !== null) {
+        window.clearTimeout(delayTimer);
+        delayTimer = null;
+      }
+      initInFlight = false;
+      stRef.current = null;
+      if (stageScaleRef.current) {
+        stageScaleRef.current.style.transform = "";
+      }
+      revertMm?.();
+      revertMm = null;
+    };
 
     const initPin = async () => {
+      if (!isMounted || initInFlight || revertMm || !shouldEnableDesktopMotion()) {
+        return;
+      }
+      initInFlight = true;
       try {
         const [{ default: gsap }, { ScrollTrigger }] = await Promise.all([
           import("gsap"),
           import("gsap/ScrollTrigger"),
         ]);
-        if (cancelled) return;
+        initInFlight = false;
+        if (!isMounted || !shouldEnableDesktopMotion() || revertMm) return;
+
         gsap.registerPlugin(ScrollTrigger);
+        refreshFn = () => ScrollTrigger.refresh();
 
         const mm = gsap.matchMedia();
-        mm.add("(min-width: 1024px)", () => {
+        mm.add(DESKTOP_CINEMATIC_MEDIA, () => {
           const trigger = ScrollTrigger.create({
             trigger: stage,
             start: "top 64px",
@@ -145,30 +128,62 @@ export function CinematicProjectShowcase({
             pin: true,
             pinSpacing: true,
             anticipatePin: 1,
+            invalidateOnRefresh: true,
             scrub: 0.4,
             onUpdate: (self) => {
               const raw = self.progress * total;
               const idx = Math.min(total - 1, Math.max(0, Math.floor(raw)));
               const localProgress = raw - idx;
-              setActiveIdx(idx);
-              setScrollScale(0.982 + Math.sin(Math.min(1, localProgress) * Math.PI) * 0.018);
+              const nextScale = 0.982 + Math.sin(Math.min(1, localProgress) * Math.PI) * 0.018;
+              if (stageScaleRef.current) {
+                stageScaleRef.current.style.transform = `scale(${nextScale.toFixed(4)})`;
+              }
+              setActiveIdx((prev) => (prev === idx ? prev : idx));
             },
           });
           stRef.current = trigger;
+          return () => {
+            stRef.current = null;
+            if (stageScaleRef.current) {
+              stageScaleRef.current.style.transform = "";
+            }
+          };
         });
         revertMm = () => mm.revert();
+        ScrollTrigger.refresh();
       } catch {
-        // Ignore non-fatal GSAP load failure
+        initInFlight = false;
       }
     };
 
-    const timer = window.setTimeout(initPin, 300);
+    const scheduleInit = () => {
+      if (!shouldEnableDesktopMotion() || revertMm || initInFlight) return;
+      if (delayTimer === null) {
+        delayTimer = window.setTimeout(() => {
+          delayTimer = null;
+          void initPin();
+        }, 250);
+      }
+    };
+
+    if (shouldEnableDesktopMotion()) {
+      scheduleInit();
+    }
+
+    const unsubscribe = subscribeDesktopMotionCapability((enabled) => {
+      if (!isMounted) return;
+      if (enabled) {
+        scheduleInit();
+        refreshFn?.();
+      } else {
+        teardownPin();
+      }
+    });
 
     return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-      stRef.current = null;
-      revertMm?.();
+      isMounted = false;
+      unsubscribe();
+      teardownPin();
     };
   }, [total]);
 
@@ -177,7 +192,7 @@ export function CinematicProjectShowcase({
       const bounded = Math.max(0, Math.min(total - 1, idx));
       setActiveIdx(bounded);
       const st = stRef.current;
-      if (st && typeof window !== "undefined" && window.innerWidth >= 1024) {
+      if (st && matchesDesktopCinematic()) {
         const targetScroll = st.start + ((bounded + 0.18) / total) * (st.end - st.start);
         const lenis = (
           window as unknown as {
@@ -238,8 +253,8 @@ export function CinematicProjectShowcase({
         </div>
       </div>
 
-      {/* ── Desktop Pinned Cinematic Stage ──────────────────────────────────── */}
-      <div ref={pinStageRef} className="hidden lg:block relative z-10">
+      {/* ── Desktop Pinned Cinematic Stage ((min-width: 1024px) and (hover: hover) and (pointer: fine)) ── */}
+      <div ref={pinStageRef} className="showcase-cinematic-desktop relative z-10">
         <div className="max-w-6xl mx-auto px-6 lg:px-8 py-4 min-h-[calc(100vh-4.5rem)] flex flex-col justify-center">
           {/* Top Chapter Rail */}
           <div className="relative flex items-center justify-between gap-3 pb-4 mb-5 border-b border-white/10">
@@ -312,12 +327,13 @@ export function CinematicProjectShowcase({
           >
             {/* Interactive Visual / Architecture Stage */}
             <div className="col-span-6">
-              <ProjectArchitectureStage
-                project={active}
-                spec={activeSpec}
-                imageScale={scrollScale}
-                variant="showcase"
-              />
+              <div ref={stageScaleRef} className="transition-transform duration-150 ease-out will-change-transform">
+                <ProjectArchitectureStage
+                  project={active}
+                  spec={activeSpec}
+                  variant="showcase"
+                />
+              </div>
             </div>
 
             {/* Detailed Engineering Narrative */}
@@ -419,97 +435,99 @@ export function CinematicProjectShowcase({
         </div>
       </div>
 
-      {/* ── Mobile & Tablet Stacked Sequence (No Scroll Pinning) ───────────── */}
-      <div className="lg:hidden relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pb-20 space-y-8">
+      {/* ── Mobile & Tablet Stacked Sequence (Natural Touch Scrolling) ───── */}
+      <div className="showcase-stacked-touch relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-20 space-y-6 md:space-y-8">
         {enrichedProjects.map(({ project, spec, parsed }, idx) => (
           <article
             key={project.id}
-            className="mobile-below-fold-auto relative rounded-2xl double-bezel-dark bg-zinc-900/75 overflow-hidden"
+            className="relative rounded-2xl double-bezel-dark bg-zinc-900/80 overflow-hidden"
           >
             <div
               aria-hidden="true"
               className="h-[3px] w-full"
               style={{ backgroundColor: spec.stripe }}
             />
-            <div className="p-4 sm:p-6 pb-0">
-              <DeferredMobileStage project={project} spec={spec} />
-            </div>
-
-            <div className="p-5 sm:p-6 space-y-4">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-mono-tech font-semibold text-blue-400">
-                  {String(idx + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
-                </span>
-                <span className="text-[11px] font-mono-tech text-zinc-400">
-                  {spec.category}
-                </span>
+            <div className="p-4 sm:p-6 lg:p-7 grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 lg:gap-7 items-center">
+              <div className="lg:col-span-6">
+                <ProjectArchitectureStage project={project} spec={spec} variant="showcase" />
               </div>
 
-              <h3 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
-                {project.title}
-              </h3>
-
-              <p className="text-sm text-zinc-300 leading-relaxed">
-                {parsed.overview[0] || project.short_description}
-              </p>
-
-              <div className="space-y-2.5 text-xs">
-                <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3">
-                  <span className="block text-[10px] font-mono-tech font-bold uppercase tracking-wider text-zinc-400 mb-1">
-                    {problemLabel}
+              <div className="lg:col-span-6 space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-mono-tech font-semibold text-blue-400">
+                    {String(idx + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
                   </span>
-                  <span className="text-zinc-200 leading-relaxed">{spec.problem}</span>
+                  <span className="text-[11px] font-mono-tech text-zinc-400 text-right">
+                    {spec.category}
+                  </span>
                 </div>
-                <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3">
-                  <span className="block text-[10px] font-mono-tech font-bold uppercase tracking-wider text-zinc-400 mb-1">
-                    {contributionLabel}
-                  </span>
-                  <span className="text-zinc-200 leading-relaxed">{spec.contribution}</span>
+
+                <h3 className="text-xl sm:text-2xl font-bold text-white tracking-tight leading-snug">
+                  {project.title}
+                </h3>
+
+                <p className="text-sm text-zinc-300 leading-relaxed">
+                  {parsed.overview[0] || project.short_description}
+                </p>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 gap-2.5 text-xs">
+                  <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3.5">
+                    <span className="block text-[10px] font-mono-tech font-bold uppercase tracking-wider text-zinc-400 mb-1">
+                      {problemLabel}
+                    </span>
+                    <span className="text-zinc-200 leading-relaxed block">{spec.problem}</span>
+                  </div>
+                  <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3.5">
+                    <span className="block text-[10px] font-mono-tech font-bold uppercase tracking-wider text-zinc-400 mb-1">
+                      {contributionLabel}
+                    </span>
+                    <span className="text-zinc-200 leading-relaxed block">{spec.contribution}</span>
+                  </div>
                 </div>
-              </div>
 
-              <div className="flex flex-wrap gap-1.5">
-                {project.technologies?.slice(0, 6).map((tech) => (
-                  <span
-                    key={tech.id}
-                    className="px-2.5 py-0.5 text-[11px] font-mono-tech rounded-full bg-white/[0.07] border border-white/10 text-zinc-200"
-                  >
-                    {tech.name}
-                  </span>
-                ))}
-              </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {project.technologies?.slice(0, 6).map((tech) => (
+                    <span
+                      key={tech.id}
+                      className="px-2.5 py-0.5 text-[11px] font-mono-tech rounded-full bg-white/[0.07] border border-white/10 text-zinc-200"
+                    >
+                      {tech.name}
+                    </span>
+                  ))}
+                </div>
 
-              <div className="pt-3 border-t border-white/10 flex flex-wrap items-center gap-2.5">
-                {project.live_demo_url && (
-                  <a
-                    href={project.live_demo_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="group inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-blue-600 text-white text-xs font-semibold hover:bg-blue-500 transition-colors"
+                <div className="pt-3.5 border-t border-white/10 flex flex-wrap items-center gap-2.5">
+                  {project.live_demo_url && (
+                    <a
+                      href={project.live_demo_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group inline-flex items-center justify-center gap-1.5 px-4 min-h-[40px] rounded-full bg-blue-600 text-white text-xs font-semibold hover:bg-blue-500 transition-colors"
+                    >
+                      {mobileLiveLabel}
+                      <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                    </a>
+                  )}
+                  {project.github_url && (
+                    <a
+                      href={project.github_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group inline-flex items-center justify-center gap-1.5 px-4 min-h-[40px] rounded-full border border-white/20 bg-white/5 text-white text-xs font-semibold hover:bg-white/10 transition-colors"
+                    >
+                      <GithubIcon className="w-3.5 h-3.5" />
+                      {mobileGithubLabel}
+                      <ArrowUpRight className="w-3 h-3 opacity-70 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                    </a>
+                  )}
+                  <Link
+                    href={`/projects/${project.slug}`}
+                    className="group inline-flex items-center gap-1 px-3 min-h-[40px] text-xs font-semibold text-blue-400 hover:text-blue-300 transition-colors sm:ml-auto"
                   >
-                    {mobileLiveLabel}
-                    <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                  </a>
-                )}
-                {project.github_url && (
-                  <a
-                    href={project.github_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="group inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-white/20 bg-white/5 text-white text-xs font-semibold hover:bg-white/10 transition-colors"
-                  >
-                    <GithubIcon className="w-3.5 h-3.5" />
-                    {mobileGithubLabel}
-                    <ArrowUpRight className="w-3 h-3 opacity-70 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                  </a>
-                )}
-                <Link
-                  href={`/projects/${project.slug}`}
-                  className="group inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold text-blue-400 hover:text-blue-300 transition-colors ml-auto"
-                >
-                  {mobileCaseStudyLabel}
-                  <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
-                </Link>
+                    {mobileCaseStudyLabel}
+                    <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+                  </Link>
+                </div>
               </div>
             </div>
           </article>

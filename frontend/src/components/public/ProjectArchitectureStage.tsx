@@ -243,7 +243,7 @@ export function ProjectArchitectureStage({
                   aria-pressed={isSelected}
                   suppressHydrationWarning
                   onClick={() => setSelectedNode(i)}
-                  className={`group/node text-left rounded-xl p-3 sm:p-3.5 border backdrop-blur-xs transition-all duration-200 hover:-translate-y-0.5 ${
+                  className={`group/node text-left rounded-xl p-3 sm:p-3.5 min-h-[82px] border backdrop-blur-xs transition-all duration-200 flex flex-col justify-between ${
                     isSelected
                       ? "bg-[#15151C]/95 border-white/30 shadow-md"
                       : "bg-[#101016]/90 border-white/10 hover:bg-[#171720]/95 hover:border-white/20"
@@ -281,11 +281,11 @@ export function ProjectArchitectureStage({
           </div>
         </div>
 
-        {/* Selected Node Details Bar */}
+        {/* Selected Node Details Bar (min-height prevents layout jitter when tapping nodes) */}
         {activeNode && (
           <div
             key={activeNode.id}
-            className="rounded-xl bg-black/45 border border-white/12 px-3.5 py-3 project-stage-in"
+            className="rounded-xl bg-black/45 border border-white/12 px-3.5 py-3 min-h-[76px] project-stage-in"
           >
             <div className="flex items-center justify-between gap-2 mb-1">
               <span className="text-[10px] font-mono-tech uppercase tracking-widest text-blue-300">

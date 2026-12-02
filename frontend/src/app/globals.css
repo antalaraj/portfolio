@@ -53,7 +53,7 @@
     background-color: #FFFFFF;
     color: var(--foreground);
     font-family: var(--font-geist-sans);
-    overflow-x: hidden;
+    overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -227,9 +227,11 @@
   transition: transform 0.3s cubic-bezier(0.25, 0.1, 0.25, 1), box-shadow 0.3s ease, border-color 0.25s ease;
 }
 
-.hover-lift:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 16px 36px -14px rgba(15, 23, 42, 0.12);
+@media (hover: hover) and (pointer: fine) {
+  .hover-lift:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 16px 36px -14px rgba(15, 23, 42, 0.12);
+  }
 }
 
 .btn-primary {
@@ -390,20 +392,35 @@
   transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.link-underline-slide:hover::after {
-  transform: scaleX(1);
-}
-
-.below-fold-auto {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 760px;
-}
-
-@media (max-width: 1023px) {
-  .mobile-below-fold-auto {
-    content-visibility: auto;
-    contain-intrinsic-size: auto 760px;
+@media (hover: hover) and (pointer: fine) {
+  .link-underline-slide:hover::after {
+    transform: scaleX(1);
   }
+}
+
+/* Unified capability switching: pinned showcase ONLY on desktop with hover & fine pointer */
+.showcase-cinematic-desktop {
+  display: none;
+}
+
+.showcase-stacked-touch {
+  display: block;
+}
+
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .showcase-cinematic-desktop {
+    display: block;
+  }
+
+  .showcase-stacked-touch {
+    display: none;
+  }
+}
+
+/* Preserve natural layout heights without WebKit content-visibility scroll jumps */
+.below-fold-auto,
+.mobile-below-fold-auto {
+  content-visibility: visible;
 }
 
 .scroll-indicator {

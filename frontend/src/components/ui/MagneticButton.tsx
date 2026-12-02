@@ -3,6 +3,7 @@
 import { useRef, ReactNode, MouseEvent } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { shouldEnableDesktopMotion } from "@/lib/deviceCapabilities";
 
 interface MagneticButtonProps {
   children: ReactNode;
@@ -38,11 +39,7 @@ export function MagneticButton({
   const wrapperRef = useRef<HTMLDivElement>(null);
 
   const handleMouseMove = (e: MouseEvent<HTMLDivElement>) => {
-    if (disabled) return;
-    if (typeof window === "undefined") return;
-    const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const isTouch = window.matchMedia("(hover: none)").matches;
-    if (prefersReduced || isTouch) return;
+    if (disabled || !shouldEnableDesktopMotion()) return;
 
     const el = wrapperRef.current;
     if (!el) return;

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { matchesDesktopCinematic, prefersReducedMotion } from "@/lib/deviceCapabilities";
 
 interface NodePoint {
   x: number;
@@ -26,7 +27,7 @@ export function HeroNeuralCanvas({ sectionRef }: HeroNeuralCanvasProps) {
     const canvas = canvasRef.current;
     const host = sectionRef.current;
     if (!canvas || !host) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (prefersReducedMotion()) return;
 
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
@@ -36,10 +37,9 @@ export function HeroNeuralCanvas({ sectionRef }: HeroNeuralCanvasProps) {
     let height = 0;
     let dpr = 1;
     let isVisible = true;
-    const isDesktop = window.innerWidth >= 1024;
-    const isFinePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-    const nodeCount = isDesktop ? 38 : 18;
-    const maxDist = isDesktop ? 145 : 105;
+    const isDesktopFine = matchesDesktopCinematic();
+    const nodeCount = isDesktopFine ? 38 : 18;
+    const maxDist = isDesktopFine ? 145 : 105;
 
     const pointer = { x: -9999, y: -9999, active: false };
     let nodes: NodePoint[] = [];
@@ -48,14 +48,16 @@ export function HeroNeuralCanvas({ sectionRef }: HeroNeuralCanvasProps) {
       nodes = Array.from({ length: nodeCount }, (_, idx) => ({
         x: Math.random() * width,
         y: Math.random() * height,
-        vx: (Math.random() - 0.5) * (isDesktop ? 0.34 : 0.22),
-        vy: (Math.random() - 0.5) * (isDesktop ? 0.34 : 0.22),
+        vx: (Math.random() - 0.5) * (isDesktopFine ? 0.34 : 0.22),
+        vy: (Math.random() - 0.5) * (isDesktopFine ? 0.34 : 0.22),
         r: idx % 5 === 0 ? 2.1 : 1.35,
         hue: idx % 3 === 0 ? "indigo" : "blue",
       }));
     };
 
     const resize = () => {
+      const prevWidth = width;
+      const prevHeight = height;
       const rect = host.getBoundingClientRect();
       width = Math.max(1, Math.floor(rect.width));
       height = Math.max(1, Math.floor(rect.height));
@@ -65,7 +67,16 @@ export function HeroNeuralCanvas({ sectionRef }: HeroNeuralCanvasProps) {
       canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (nodes.length === 0) seedNodes();
+      if (nodes.length === 0) {
+        seedNodes();
+      } else if (prevWidth > 0 && prevHeight > 0) {
+        const sx = width / prevWidth;
+        const sy = height / prevHeight;
+        for (const n of nodes) {
+          n.x = Math.min(width, Math.max(0, n.x * sx));
+          n.y = Math.min(height, Math.max(0, n.y * sy));
+        }
+      }
     };
 
     resize();
@@ -86,7 +97,7 @@ export function HeroNeuralCanvas({ sectionRef }: HeroNeuralCanvasProps) {
         n.x = Math.max(0, Math.min(width, n.x));
         n.y = Math.max(0, Math.min(height, n.y));
 
-        if (pointer.active && isFinePointer) {
+        if (pointer.active && isDesktopFine) {
           const dx = pointer.x - n.x;
           const dy = pointer.y - n.y;
           const distSq = dx * dx + dy * dy;
@@ -118,7 +129,7 @@ export function HeroNeuralCanvas({ sectionRef }: HeroNeuralCanvasProps) {
           }
         }
 
-        if (pointer.active && isFinePointer) {
+        if (pointer.active && isDesktopFine) {
           const pdx = a.x - pointer.x;
           const pdy = a.y - pointer.y;
           const pSq = pdx * pdx + pdy * pdy;
@@ -170,7 +181,7 @@ export function HeroNeuralCanvas({ sectionRef }: HeroNeuralCanvasProps) {
     observer.observe(host);
 
     const onMove = (e: MouseEvent) => {
-      if (!isFinePointer) return;
+      if (!isDesktopFine) return;
       const rect = host.getBoundingClientRect();
       pointer.x = e.clientX - rect.left;
       pointer.y = e.clientY - rect.top;
@@ -186,9 +197,16 @@ export function HeroNeuralCanvas({ sectionRef }: HeroNeuralCanvasProps) {
       else stopLoop();
     };
 
+    let orientationTimer = 0;
+    const onOrientation = () => {
+      if (orientationTimer) window.clearTimeout(orientationTimer);
+      orientationTimer = window.setTimeout(resize, 120);
+    };
+
     window.addEventListener("resize", resize, { passive: true });
+    window.addEventListener("orientationchange", onOrientation, { passive: true });
     document.addEventListener("visibilitychange", onVisibility);
-    if (isFinePointer) {
+    if (isDesktopFine) {
       host.addEventListener("mousemove", onMove, { passive: true });
       host.addEventListener("mouseleave", onLeave, { passive: true });
     }
@@ -197,10 +215,12 @@ export function HeroNeuralCanvas({ sectionRef }: HeroNeuralCanvasProps) {
 
     return () => {
       stopLoop();
+      if (orientationTimer) window.clearTimeout(orientationTimer);
       observer.disconnect();
       window.removeEventListener("resize", resize);
+      window.removeEventListener("orientationchange", onOrientation);
       document.removeEventListener("visibilitychange", onVisibility);
-      if (isFinePointer) {
+      if (isDesktopFine) {
         host.removeEventListener("mousemove", onMove);
         host.removeEventListener("mouseleave", onLeave);
       }

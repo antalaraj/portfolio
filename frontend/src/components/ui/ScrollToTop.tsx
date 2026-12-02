@@ -37,7 +37,12 @@ export function ScrollToTop() {
 
     const projectsEl = document.getElementById("projects");
     let darkObserver: IntersectionObserver | null = null;
-    if (projectsEl) {
+    let resizeTimer = 0;
+
+    const setupDarkObserver = () => {
+      darkObserver?.disconnect();
+      darkObserver = null;
+      if (!projectsEl) return;
       const topOffset = Math.max(100, window.innerHeight - 60);
       darkObserver = new IntersectionObserver(
         (entries) => {
@@ -48,11 +53,24 @@ export function ScrollToTop() {
         { rootMargin: `-${topOffset}px 0px -20px 0px`, threshold: 0 }
       );
       darkObserver.observe(projectsEl);
-    }
+    };
+
+    const handleResize = () => {
+      onScroll();
+      if (resizeTimer) window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(setupDarkObserver, 120);
+    };
+
+    setupDarkObserver();
+    window.addEventListener("resize", handleResize, { passive: true });
+    window.addEventListener("orientationchange", handleResize, { passive: true });
 
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
+      if (resizeTimer) window.clearTimeout(resizeTimer);
       window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", handleResize);
+      window.removeEventListener("orientationchange", handleResize);
       darkObserver?.disconnect();
     };
   }, [pathname]);

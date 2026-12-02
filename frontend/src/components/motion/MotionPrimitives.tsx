@@ -2,6 +2,12 @@
 
 import { useEffect, useRef, useState, ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import {
+  DESKTOP_CINEMATIC_MEDIA,
+  prefersReducedMotion,
+  shouldEnableDesktopMotion,
+  subscribeDesktopMotionCapability,
+} from "@/lib/deviceCapabilities";
 
 async function loadGsap() {
   const [{ default: gsap }, { ScrollTrigger }] = await Promise.all([
@@ -140,50 +146,84 @@ export function TextReveal({
     const el = containerRef.current;
     if (!el) return;
 
-    const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const isMobile = window.innerWidth < 1024;
-    if (prefersReduced || isMobile) return;
+    let isMounted = true;
+    let observer: IntersectionObserver | null = null;
+    let revertMm: (() => void) | null = null;
+    let initStarted = false;
 
-    let cancelled = false;
-    let revertCtx: (() => void) | null = null;
+    const resetWords = () => {
+      const words = el.querySelectorAll<HTMLElement>("[data-reveal-word]");
+      words.forEach((w) => {
+        w.style.opacity = "1";
+      });
+    };
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (!entries.some((e) => e.isIntersecting)) return;
-        observer.disconnect();
-        void loadGsap().then(({ gsap }) => {
-          if (cancelled) return;
-          const words = el.querySelectorAll("[data-reveal-word]");
-          if (words.length === 0) return;
-          const ctx = gsap.context(() => {
-            gsap.fromTo(
-              words,
-              { opacity: 0.88 },
-              {
-                opacity: 1,
-                stagger: 0.08,
-                ease: "none",
-                scrollTrigger: {
-                  trigger: el,
-                  start: "top 82%",
-                  end: "bottom 48%",
-                  scrub: 0.6,
-                },
-              }
-            );
-          }, containerRef);
-          revertCtx = () => ctx.revert();
-        });
-      },
-      { rootMargin: "300px 0px" }
-    );
+    const teardown = () => {
+      observer?.disconnect();
+      observer = null;
+      initStarted = false;
+      revertMm?.();
+      revertMm = null;
+      resetWords();
+    };
 
-    observer.observe(el);
+    const startObserver = () => {
+      if (!isMounted || initStarted || !shouldEnableDesktopMotion()) return;
+      initStarted = true;
+      observer = new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((e) => e.isIntersecting)) return;
+          observer?.disconnect();
+          observer = null;
+          void loadGsap().then(({ gsap }) => {
+            if (!isMounted || !shouldEnableDesktopMotion()) return;
+            const words = el.querySelectorAll("[data-reveal-word]");
+            if (words.length === 0) return;
+            const mm = gsap.matchMedia();
+            mm.add(DESKTOP_CINEMATIC_MEDIA, () => {
+              const tween = gsap.fromTo(
+                words,
+                { opacity: 0.88 },
+                {
+                  opacity: 1,
+                  stagger: 0.08,
+                  ease: "none",
+                  scrollTrigger: {
+                    trigger: el,
+                    start: "top 82%",
+                    end: "bottom 48%",
+                    scrub: 0.6,
+                    invalidateOnRefresh: true,
+                  },
+                }
+              );
+              return () => {
+                tween.kill();
+                resetWords();
+              };
+            });
+            revertMm = () => mm.revert();
+          });
+        },
+        { rootMargin: "300px 0px" }
+      );
+      observer.observe(el);
+    };
+
+    if (shouldEnableDesktopMotion()) {
+      startObserver();
+    }
+
+    const unsubscribe = subscribeDesktopMotionCapability((enabled) => {
+      if (!isMounted) return;
+      if (enabled) startObserver();
+      else teardown();
+    });
 
     return () => {
-      cancelled = true;
-      observer.disconnect();
-      revertCtx?.();
+      isMounted = false;
+      unsubscribe();
+      teardown();
     };
   }, [text]);
 
@@ -230,50 +270,75 @@ export function ParallaxImage({ children, className, speed = -36 }: ParallaxImag
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (
-      window.innerWidth < 1024 ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      return;
+
+    let isMounted = true;
+    let observer: IntersectionObserver | null = null;
+    let revertMm: (() => void) | null = null;
+    let initStarted = false;
+
+    const teardown = () => {
+      observer?.disconnect();
+      observer = null;
+      initStarted = false;
+      revertMm?.();
+      revertMm = null;
+      el.style.transform = "";
+    };
+
+    const startObserver = () => {
+      if (!isMounted || initStarted || !shouldEnableDesktopMotion()) return;
+      initStarted = true;
+      observer = new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((e) => e.isIntersecting)) return;
+          observer?.disconnect();
+          observer = null;
+          void loadGsap().then(({ gsap }) => {
+            if (!isMounted || !shouldEnableDesktopMotion()) return;
+            const mm = gsap.matchMedia();
+            mm.add(DESKTOP_CINEMATIC_MEDIA, () => {
+              const tween = gsap.fromTo(
+                el,
+                { y: -speed / 2 },
+                {
+                  y: speed / 2,
+                  ease: "none",
+                  scrollTrigger: {
+                    trigger: el,
+                    start: "top bottom",
+                    end: "bottom top",
+                    scrub: 0.5,
+                    invalidateOnRefresh: true,
+                  },
+                }
+              );
+              return () => {
+                tween.kill();
+                gsap.set(el, { clearProps: "transform" });
+              };
+            });
+            revertMm = () => mm.revert();
+          });
+        },
+        { rootMargin: "350px 0px" }
+      );
+      observer.observe(el);
+    };
+
+    if (shouldEnableDesktopMotion()) {
+      startObserver();
     }
 
-    let cancelled = false;
-    let revertCtx: (() => void) | null = null;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (!entries.some((e) => e.isIntersecting)) return;
-        observer.disconnect();
-        void loadGsap().then(({ gsap }) => {
-          if (cancelled) return;
-          const ctx = gsap.context(() => {
-            gsap.fromTo(
-              el,
-              { y: -speed / 2 },
-              {
-                y: speed / 2,
-                ease: "none",
-                scrollTrigger: {
-                  trigger: el,
-                  start: "top bottom",
-                  end: "bottom top",
-                  scrub: 0.5,
-                },
-              }
-            );
-          }, ref);
-          revertCtx = () => ctx.revert();
-        });
-      },
-      { rootMargin: "350px 0px" }
-    );
-
-    observer.observe(el);
+    const unsubscribe = subscribeDesktopMotionCapability((enabled) => {
+      if (!isMounted) return;
+      if (enabled) startObserver();
+      else teardown();
+    });
 
     return () => {
-      cancelled = true;
-      observer.disconnect();
-      revertCtx?.();
+      isMounted = false;
+      unsubscribe();
+      teardown();
     };
   }, [speed]);
 
@@ -313,8 +378,7 @@ export function StaggerReveal({
     const items = Array.from(el.querySelectorAll<HTMLElement>(selector));
     if (items.length === 0) return;
 
-    const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReduced) {
+    if (prefersReducedMotion()) {
       items.forEach((item) => {
         item.style.opacity = "1";
         item.style.transform = "translate3d(0, 0, 0)";
@@ -376,7 +440,7 @@ export function AnimatedStatValue({
 
   useEffect(() => {
     if (numericTarget === null || !elRef.current) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (prefersReducedMotion()) return;
 
     const el = elRef.current;
     let rafId = 0;

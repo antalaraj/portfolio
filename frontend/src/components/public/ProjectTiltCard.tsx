@@ -1,6 +1,10 @@
 "use client";
 
 import { useRef, useState, useEffect, ReactNode } from "react";
+import {
+  shouldEnableDesktopMotion,
+  subscribeDesktopMotionCapability,
+} from "@/lib/deviceCapabilities";
 
 interface ProjectTiltCardProps {
   children: ReactNode;
@@ -8,9 +12,12 @@ interface ProjectTiltCardProps {
   maxTilt?: number;
 }
 
+const NEUTRAL_TILT = { rx: 0, ry: 0, px: 50, py: 50, active: false };
+
 /**
  * Interactive 3D tilt & pointer-glare wrapper for project archive cards.
- * Automatically disables pointer tilt on touch devices and prefers-reduced-motion.
+ * Restricted strictly to `(min-width: 1024px) and (hover: hover) and (pointer: fine)`
+ * with reduced-motion and orientation change safety.
  */
 export function ProjectTiltCard({
   children,
@@ -19,17 +26,22 @@ export function ProjectTiltCard({
 }: ProjectTiltCardProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   const canTiltRef = useRef(false);
-  const [tilt, setTilt] = useState({ rx: 0, ry: 0, px: 50, py: 50, active: false });
+  const [tilt, setTilt] = useState(NEUTRAL_TILT);
 
   useEffect(() => {
-    const finePointer = window.matchMedia("(pointer: fine)").matches;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    canTiltRef.current = finePointer && !reduced;
+    canTiltRef.current = shouldEnableDesktopMotion();
+    return subscribeDesktopMotionCapability((enabled) => {
+      canTiltRef.current = enabled;
+      if (!enabled) {
+        setTilt(NEUTRAL_TILT);
+      }
+    });
   }, []);
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!canTiltRef.current || !cardRef.current) return;
     const rect = cardRef.current.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
     const xPct = (e.clientX - rect.left) / rect.width;
     const yPct = (e.clientY - rect.top) / rect.height;
     const rx = (0.5 - yPct) * (maxTilt * 2);
@@ -45,7 +57,7 @@ export function ProjectTiltCard({
 
   const handleMouseLeave = () => {
     if (!canTiltRef.current) return;
-    setTilt({ rx: 0, ry: 0, px: 50, py: 50, active: false });
+    setTilt(NEUTRAL_TILT);
   };
 
   return (

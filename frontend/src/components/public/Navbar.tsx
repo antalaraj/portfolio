@@ -7,6 +7,7 @@ import { Menu, X, FileText, ArrowUpRight } from "lucide-react";
 import { NavigationItem } from "@/types";
 import { resolveMediaUrl } from "@/lib/utils";
 import { computeInitials, resolveSiteUiContent, SiteUiContent } from "@/lib/siteContent";
+import { prefersReducedMotion } from "@/lib/deviceCapabilities";
 
 interface NavbarProps {
   items?: NavigationItem[];
@@ -79,7 +80,12 @@ export function Navbar({
 
     const projectsEl = document.getElementById("projects");
     let darkObserver: IntersectionObserver | null = null;
-    if (projectsEl) {
+    let resizeTimer = 0;
+
+    const setupDarkObserver = () => {
+      darkObserver?.disconnect();
+      darkObserver = null;
+      if (!projectsEl) return;
       const bottomPx = Math.max(100, window.innerHeight - 54);
       darkObserver = new IntersectionObserver(
         (entries) => {
@@ -90,11 +96,24 @@ export function Navbar({
         { rootMargin: `-48px 0px -${bottomPx}px 0px`, threshold: 0 }
       );
       darkObserver.observe(projectsEl);
-    }
+    };
+
+    const handleResize = () => {
+      handleScroll();
+      if (resizeTimer) window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(setupDarkObserver, 120);
+    };
+
+    setupDarkObserver();
+    window.addEventListener("resize", handleResize, { passive: true });
+    window.addEventListener("orientationchange", handleResize, { passive: true });
 
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
+      if (resizeTimer) window.clearTimeout(resizeTimer);
       window.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("resize", handleResize);
+      window.removeEventListener("orientationchange", handleResize);
       sectionObserver.disconnect();
       darkObserver?.disconnect();
     };
@@ -122,10 +141,13 @@ export function Navbar({
     if (target && window.location.pathname === "/") {
       e.preventDefault();
       const lenis = (window as unknown as { __lenis?: { scrollTo: (el: HTMLElement, opts: { offset: number; duration: number }) => void } }).__lenis;
-      if (lenis) {
+      if (lenis && !prefersReducedMotion()) {
         lenis.scrollTo(target, { offset: -76, duration: 1.05 });
       } else {
-        target.scrollIntoView({ behavior: "smooth", block: "start" });
+        target.scrollIntoView({
+          behavior: prefersReducedMotion() ? "auto" : "smooth",
+          block: "start",
+        });
       }
       window.history.replaceState(null, "", `/#${hash}`);
     }
@@ -195,7 +217,7 @@ export function Navbar({
                 target={item.is_external ? "_blank" : undefined}
                 rel={item.is_external ? "noopener noreferrer" : undefined}
                 onClick={(e) => !item.is_external && handleAnchorClick(e, item.destination)}
-                className={`relative px-2 lg:px-3 py-1.5 text-xs lg:text-[13px] font-medium rounded-full whitespace-nowrap transition-all duration-200 ${onDarkSection
+                className={`relative px-1.5 lg:px-3 py-1.5 text-[11px] sm:text-xs lg:text-[13px] font-medium rounded-full whitespace-nowrap transition-all duration-200 ${onDarkSection
                   ? isActive
                     ? "text-white bg-white/18 border border-white/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]"
                     : "text-zinc-200 border border-transparent hover:text-white hover:bg-white/10"
@@ -215,13 +237,12 @@ export function Navbar({
           {ui.nav_resume_visible && ui.nav_resume_label && (
             <Link
               href={resumeUrl}
-              className={`inline-flex items-center gap-1.5 px-2.5 lg:px-3.5 py-1.5 text-xs font-semibold rounded-full border whitespace-nowrap transition-all ${
-                onDarkSection
-                  ? "border-white/22 text-zinc-100 bg-white/10 hover:bg-white/16"
-                  : scrolled
+              className={`inline-flex items-center gap-1.5 px-2.5 lg:px-3.5 py-1.5 text-xs font-semibold rounded-full border whitespace-nowrap transition-all ${onDarkSection
+                ? "border-white/22 text-zinc-100 bg-white/10 hover:bg-white/16"
+                : scrolled
                   ? "border-white/75 text-gray-900 bg-white/45 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] hover:bg-white/70"
                   : "border-gray-300 text-gray-800 bg-white hover:bg-slate-50 hover:border-gray-400"
-              }`}
+                }`}
             >
               <FileText className="w-3.5 h-3.5 text-blue-500" />
               {ui.nav_resume_label}
@@ -244,11 +265,10 @@ export function Navbar({
           {ui.nav_resume_visible && ui.nav_resume_label && (
             <Link
               href={resumeUrl}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-full border transition-all ${
-                onDarkSection
-                  ? "border-white/20 bg-white/10 text-white"
-                  : "border-blue-200 bg-blue-50 text-blue-700"
-              }`}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-full border transition-all ${onDarkSection
+                ? "border-white/20 bg-white/10 text-white"
+                : "border-blue-200 bg-blue-50 text-blue-700"
+                }`}
               aria-label={`View ${ui.nav_resume_label}`}
             >
               <FileText className="w-3.5 h-3.5 shrink-0" />
