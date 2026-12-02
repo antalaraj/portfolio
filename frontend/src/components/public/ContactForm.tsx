@@ -5,7 +5,6 @@ import {
   Send,
   Mail,
   MapPin,
-  CheckCircle2,
   AlertCircle,
   Loader2,
   Download,
@@ -190,7 +189,7 @@ export function ContactSection({
                     className="flex items-center gap-4 py-4 group transition-colors"
                   >
                     <div
-                      className={`w-10 h-10 rounded-xl ${link.color} flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform`}
+                      className={`w-10 h-10 rounded-xl ${link.color} flex items-center justify-center shrink-0 transition-all duration-200 group-hover:scale-105 group-hover:shadow-sm`}
                     >
                       <Icon className="w-4 h-4" />
                     </div>
@@ -230,8 +229,23 @@ export function ContactSection({
             <ScrollReveal direction="up" delay={0.08}>
               <div className="bg-white rounded-2xl double-bezel p-6 sm:p-8">
                 {success && (
-                  <div className="mb-6 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm flex items-start gap-3">
-                    <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+                  <div className="mb-6 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm flex items-start gap-3 project-stage-in">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      aria-hidden="true"
+                      className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5"
+                    >
+                      <circle cx="12" cy="12" r="9.5" stroke="currentColor" strokeWidth="1.75" strokeOpacity="0.35" />
+                      <path
+                        d="M7.5 12.5l3 3 6-6.5"
+                        stroke="currentColor"
+                        strokeWidth="2.1"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className="check-draw-path"
+                      />
+                    </svg>
                     <div>
                       <div className="font-semibold">{strVal(config.success_title, c.success_title)}</div>
                       <div className="text-xs text-emerald-700 mt-0.5">
@@ -268,7 +282,7 @@ export function ContactSection({
                         value={formData.name}
                         onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                         placeholder={strVal(config.name_placeholder, c.name_placeholder)}
-                        className="w-full px-4 py-3 text-sm rounded-xl border border-gray-200 bg-[#FAFAFB] text-gray-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                        className="w-full px-4 py-3 text-sm rounded-xl border border-gray-200 bg-[#FAFAFB] text-gray-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 focus:shadow-[0_0_0_4px_rgba(37,99,235,0.08)] transition-all duration-200"
                       />
                     </div>
                     <div>
@@ -286,7 +300,7 @@ export function ContactSection({
                         value={formData.email}
                         onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                         placeholder={strVal(config.email_placeholder, c.email_placeholder)}
-                        className="w-full px-4 py-3 text-sm rounded-xl border border-gray-200 bg-[#FAFAFB] text-gray-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                        className="w-full px-4 py-3 text-sm rounded-xl border border-gray-200 bg-[#FAFAFB] text-gray-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 focus:shadow-[0_0_0_4px_rgba(37,99,235,0.08)] transition-all duration-200"
                       />
                     </div>
                   </div>
@@ -306,7 +320,7 @@ export function ContactSection({
                       value={formData.subject}
                       onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
                       placeholder={strVal(config.subject_placeholder, c.subject_placeholder)}
-                      className="w-full px-4 py-3 text-sm rounded-xl border border-gray-200 bg-[#FAFAFB] text-gray-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                      className="w-full px-4 py-3 text-sm rounded-xl border border-gray-200 bg-[#FAFAFB] text-gray-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 focus:shadow-[0_0_0_4px_rgba(37,99,235,0.08)] transition-all duration-200"
                     />
                   </div>
 
@@ -325,14 +339,14 @@ export function ContactSection({
                       value={formData.message}
                       onChange={(e) => setFormData({ ...formData, message: e.target.value })}
                       placeholder={strVal(config.message_placeholder, c.message_placeholder)}
-                      className="w-full px-4 py-3 text-sm rounded-xl border border-gray-200 bg-[#FAFAFB] text-gray-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all resize-y"
+                      className="w-full px-4 py-3 text-sm rounded-xl border border-gray-200 bg-[#FAFAFB] text-gray-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 focus:shadow-[0_0_0_4px_rgba(37,99,235,0.08)] transition-all duration-200 resize-y"
                     />
                   </div>
 
                   <MagneticButton
                     type="submit"
                     disabled={loading}
-                    className="btn-primary px-7 py-3 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="group btn-primary px-7 py-3 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {loading ? (
                       <>
@@ -341,7 +355,7 @@ export function ContactSection({
                       </>
                     ) : (
                       <>
-                        <Send className="w-4 h-4" />
+                        <Send className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                         {strVal(config.submit_label, c.submit_label)}
                       </>
                     )}

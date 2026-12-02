@@ -38,13 +38,17 @@ export function EducationSection({
             <div
               key={edu.id}
               data-stagger-item
-              className="py-6 sm:py-8 grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-8 items-start"
+              className="group/edu py-6 sm:py-8 px-2 sm:px-3 -mx-2 sm:-mx-3 rounded-xl grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-8 items-start transition-colors duration-200 hover:bg-slate-50/70"
             >
               <div className="md:col-span-4 space-y-1.5">
-                <div className="text-[11px] font-mono-tech uppercase tracking-wider text-blue-600 font-semibold">
+                <div className="inline-flex items-center gap-2 text-[11px] font-mono-tech uppercase tracking-wider text-blue-600 font-semibold">
+                  <span
+                    className="w-1.5 h-1.5 rounded-full bg-blue-500/60 group-hover/edu:bg-blue-600 group-hover/edu:scale-125 transition-all duration-200"
+                    aria-hidden="true"
+                  />
                   {String(idx + 1).padStart(2, "0")} · {credentialLabel}
                 </div>
-                <div className="inline-flex items-center gap-1.5 text-xs font-mono-tech text-slate-600">
+                <div className="inline-flex items-center gap-1.5 text-xs font-mono-tech text-slate-600 block">
                   <Calendar className="w-3.5 h-3.5 text-slate-400" />
                   {formatDate(edu.start_date)} — {edu.end_date ? formatDate(edu.end_date) : presentLabel}
                 </div>
@@ -54,7 +58,7 @@ export function EducationSection({
               </div>
 
               <div className="md:col-span-8">
-                <h3 className="text-lg sm:text-xl font-bold text-gray-950 tracking-tight leading-snug">
+                <h3 className="text-lg sm:text-xl font-bold text-gray-950 tracking-tight leading-snug transition-colors duration-200 group-hover/edu:text-blue-700">
                   {edu.degree}
                 </h3>
                 <div className="text-sm font-semibold text-blue-600 mt-1">{edu.institution}</div>

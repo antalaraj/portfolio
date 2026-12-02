@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useEffect, MouseEvent } from "react";
+import { useRef, useEffect, useState, useMemo, MouseEvent } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import Image from "next/image";
 import { Mail, Download, Sparkles, ArrowDown, FileText } from "lucide-react";
@@ -9,6 +10,11 @@ import { Profile } from "@/types";
 import { resolveMediaUrl } from "@/lib/utils";
 import { resolveHeroPresentation } from "@/lib/siteContent";
 import { MagneticButton } from "@/components/ui/MagneticButton";
+
+const HeroNeuralCanvas = dynamic(
+  () => import("@/components/public/HeroNeuralCanvas").then((m) => m.HeroNeuralCanvas),
+  { ssr: false }
+);
 
 interface HeroSectionProps {
   profile: Profile;
@@ -26,8 +32,54 @@ export function HeroSection({
   const sectionRef = useRef<HTMLElement>(null);
   const imageWrapRef = useRef<HTMLDivElement>(null);
   const imageInnerRef = useRef<HTMLDivElement>(null);
+  const glareRef = useRef<HTMLDivElement>(null);
 
   const hero = resolveHeroPresentation(profile, config);
+
+  const roleSegments = useMemo(
+    () =>
+      hero.roleTagline
+        .split(/[·|,]/)
+        .map((s) => s.trim())
+        .filter(Boolean),
+    [hero.roleTagline]
+  );
+  const [activeRoleIdx, setActiveRoleIdx] = useState(0);
+  const [mountCanvas, setMountCanvas] = useState(false);
+
+  // Lazy mount subtle neural canvas after initial paint so FCP/LCP remains untouched
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let cancelled = false;
+    const w = window as unknown as {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    let idleId = 0;
+    const timer = window.setTimeout(() => {
+      if (!cancelled) setMountCanvas(true);
+    }, 650);
+    if (typeof w.requestIdleCallback === "function") {
+      idleId = w.requestIdleCallback(() => {
+        if (!cancelled) setMountCanvas(true);
+      }, { timeout: 650 });
+    }
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      if (idleId && typeof w.cancelIdleCallback === "function") w.cancelIdleCallback(idleId);
+    };
+  }, []);
+
+  // Animated role highlight cadence across CMS-configured role segments
+  useEffect(() => {
+    if (roleSegments.length <= 1) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const id = window.setInterval(() => {
+      setActiveRoleIdx((prev) => (prev + 1) % roleSegments.length);
+    }, 2400);
+    return () => window.clearInterval(id);
+  }, [roleSegments.length]);
 
   const resumeDownloadUrl = resolveMediaUrl(
     profile.resume_file_url && profile.resume_file_url !== "/resume"
@@ -113,14 +165,23 @@ export function HeroSection({
     const inner = imageInnerRef.current;
     if (!inner) return;
     const rect = inner.getBoundingClientRect();
-    const rx = ((e.clientY - rect.top) / rect.height - 0.5) * -4;
-    const ry = ((e.clientX - rect.left) / rect.width - 0.5) * 4;
+    const px = (e.clientX - rect.left) / rect.width;
+    const py = (e.clientY - rect.top) / rect.height;
+    const rx = (py - 0.5) * -5;
+    const ry = (px - 0.5) * 5;
     inner.style.transform = `perspective(900px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+    if (glareRef.current) {
+      glareRef.current.style.opacity = "1";
+      glareRef.current.style.background = `radial-gradient(circle at ${(px * 100).toFixed(1)}% ${(py * 100).toFixed(1)}%, rgba(255,255,255,0.28) 0%, transparent 58%)`;
+    }
   };
 
   const handlePortraitLeave = () => {
     if (imageInnerRef.current) {
       imageInnerRef.current.style.transform = "perspective(900px) rotateX(0deg) rotateY(0deg)";
+    }
+    if (glareRef.current) {
+      glareRef.current.style.opacity = "0";
     }
   };
 
@@ -156,8 +217,9 @@ export function HeroSection({
       id="hero"
       className="relative min-h-[100svh] flex flex-col justify-center pt-20 pb-8 sm:pt-24 sm:pb-10 bg-white border-b border-gray-100 overflow-hidden"
     >
-      {/* Subtle architectural dot grid + restrained Apple-like ambient lighting */}
+      {/* Subtle architectural dot grid + interactive neural network + ambient lighting */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 hero-dot-grid" />
+      {mountCanvas && <HeroNeuralCanvas sectionRef={sectionRef} />}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0"
@@ -180,6 +242,10 @@ export function HeroSection({
               ref={imageInnerRef}
               className="relative group w-full max-w-[168px] sm:max-w-[235px] lg:max-w-[285px] xl:max-w-[330px] transition-transform duration-300 ease-out will-change-transform"
             >
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -inset-3 rounded-[2rem] bg-gradient-to-br from-blue-500/12 via-indigo-500/8 to-transparent opacity-0 group-hover:opacity-100 blur-xl transition-opacity duration-500"
+              />
               <div className="relative w-full aspect-[4/5] rounded-3xl bg-[#F5F5F7] double-bezel p-2 sm:p-2.5 shadow-[0_24px_60px_-20px_rgba(15,23,42,0.14)]">
                 <div className="w-full h-full rounded-2xl overflow-hidden bg-slate-100 relative">
                   {profile.avatar_url ? (
@@ -191,14 +257,19 @@ export function HeroSection({
                       quality={90}
                       priority
                       fetchPriority="high"
-                      className="object-cover object-[center_18%] transition-transform duration-700 ease-out group-hover:scale-[1.02]"
+                      className="object-cover object-[center_18%] transition-transform duration-700 ease-out group-hover:scale-[1.03]"
                     />
                   ) : (
                     <div className="w-full h-full bg-gradient-to-br from-slate-900 to-slate-800 text-white flex flex-col items-center justify-center p-6 text-center">
-                      <span className="text-3xl font-bold tracking-tight">RA</span>
+                      <span className="text-3xl font-bold tracking-tight">{hero.initials}</span>
                       <span className="text-xs text-slate-300 mt-1">{displayName}</span>
                     </div>
                   )}
+                  <div
+                    ref={glareRef}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300"
+                  />
                 </div>
 
                 {showExperienceBadge && (
@@ -221,8 +292,11 @@ export function HeroSection({
           {/* Editorial Content Column (Second on mobile, Left on desktop) */}
           <div className="min-w-0 order-2 lg:order-1 text-center lg:text-left">
             {hero.showAvailabilityBadge && hero.badgeText && (
-              <div className="inline-flex items-center gap-2 px-3 py-1 mb-3.5 sm:mb-4 rounded-full bg-[#F5F5F7] border border-gray-200/80 text-xs font-medium text-slate-700">
-                <span className="inline-flex rounded-full h-2 w-2 bg-emerald-500 ring-4 ring-emerald-500/15" />
+              <div className="inline-flex items-center gap-2 px-3 py-1 mb-3.5 sm:mb-4 rounded-full bg-[#F5F5F7]/90 border border-gray-200/80 text-xs font-medium text-slate-700 shadow-2xs">
+                <span className="relative flex h-2 w-2">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500 ring-4 ring-emerald-500/15" />
+                </span>
                 <span>{hero.badgeText}</span>
               </div>
             )}
@@ -231,11 +305,29 @@ export function HeroSection({
               <span className="text-base sm:text-lg font-semibold tracking-tight text-blue-600">
                 {displayName}
               </span>
-              {hero.roleTagline && (
+              {roleSegments.length > 0 && (
                 <>
                   <span className="text-slate-300" aria-hidden="true">•</span>
-                  <p className="text-[11px] sm:text-xs font-mono-tech font-medium uppercase tracking-[0.12em] text-slate-600">
-                    {hero.roleTagline}
+                  <p className="inline-flex flex-wrap items-center justify-center lg:justify-start gap-x-2 gap-y-1 text-[11px] sm:text-xs font-mono-tech font-medium uppercase tracking-[0.12em]">
+                    {roleSegments.map((role, idx) => {
+                      const isActive = roleSegments.length > 1 && idx === activeRoleIdx;
+                      return (
+                        <span key={`${role}-${idx}`} className="inline-flex items-center gap-2">
+                          {idx > 0 && (
+                            <span className="text-slate-300" aria-hidden="true">·</span>
+                          )}
+                          <span
+                            className={`transition-colors duration-300 ${
+                              isActive
+                                ? "text-blue-700 font-semibold"
+                                : "text-slate-600"
+                            }`}
+                          >
+                            {role}
+                          </span>
+                        </span>
+                      );
+                    })}
                   </p>
                 </>
               )}

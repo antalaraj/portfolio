@@ -160,10 +160,16 @@ export function SkillsGrid({
               return (
                 <span
                   key={skill.id}
-                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-gray-200/90 text-xs font-medium text-gray-800 shadow-2xs hover:border-blue-300 hover:text-blue-700 hover:bg-blue-50/40 transition-colors"
+                  className="group/skill inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-gray-200/90 text-xs font-medium text-gray-800 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-300 hover:text-blue-700 hover:bg-blue-50/40 hover:shadow-sm"
                 >
-                  <Icon className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                  <Icon className="w-3.5 h-3.5 text-blue-600 shrink-0 transition-transform duration-200 group-hover/skill:scale-110 group-hover/skill:-rotate-6" />
                   <span>{skill.name}</span>
+                  {typeof skill.proficiency === "number" && skill.proficiency > 0 && (
+                    <span
+                      className="w-1.5 h-1.5 rounded-full bg-blue-500/50 group-hover/skill:bg-blue-600 group-hover/skill:scale-125 transition-all duration-200"
+                      aria-hidden="true"
+                    />
+                  )}
                 </span>
               );
             })}

@@ -76,52 +76,87 @@ export function ProjectArchitectureStage({
           </span>
         </div>
 
-        {/* Connected horizontal/grid nodes */}
-        <div className="relative z-10 mt-6 grid grid-cols-1 md:grid-cols-4 gap-3">
-          {spec.nodes.map((node, i) => {
-            const isActive = i === selectedNode;
-            return (
-              <button
-                key={node.id}
-                type="button"
-                aria-pressed={isActive}
-                onClick={() => setSelectedNode(i)}
-                className={`relative text-left rounded-xl p-4 border transition-all duration-200 ${
-                  isActive
-                    ? "bg-white/[0.1] border-white/35 shadow-lg"
-                    : "bg-white/[0.03] border-white/10 hover:bg-white/[0.06] hover:border-white/20"
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2 mb-2">
-                  <span
-                    className="text-[10px] font-mono-tech uppercase tracking-wider font-semibold"
-                    style={{ color: isActive ? "#93C5FD" : "#A1A1AA" }}
-                  >
-                    {node.layer}
-                  </span>
-                  {i < spec.nodes.length - 1 && (
-                    <ArrowRight className="hidden md:block w-3.5 h-3.5 text-zinc-500" />
-                  )}
-                </div>
-                <div className="text-sm font-bold text-white leading-snug">{node.title}</div>
-                <div className="mt-2.5 flex flex-wrap gap-1">
-                  {node.tags.slice(0, 2).map((tag) => (
+        {/* Connected horizontal/grid nodes with animated data-flow conduit */}
+        <div className="relative z-10 mt-6">
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 800 12"
+            preserveAspectRatio="none"
+            className="hidden md:block pointer-events-none absolute inset-x-10 top-1/2 -translate-y-1/2 w-[calc(100%-5rem)] h-3 z-0"
+          >
+            <line
+              x1="0"
+              y1="6"
+              x2="800"
+              y2="6"
+              stroke="rgba(255,255,255,0.12)"
+              strokeWidth="1.5"
+            />
+            <line
+              x1="0"
+              y1="6"
+              x2="800"
+              y2="6"
+              stroke={spec.stripe}
+              strokeOpacity="0.65"
+              strokeWidth="2"
+              strokeLinecap="round"
+              className="arch-flow-line"
+            />
+          </svg>
+
+          <div className="relative z-10 grid grid-cols-1 md:grid-cols-4 gap-3">
+            {spec.nodes.map((node, i) => {
+              const isActive = i === selectedNode;
+              return (
+                <button
+                  key={node.id}
+                  type="button"
+                  aria-pressed={isActive}
+                  onClick={() => setSelectedNode(i)}
+                  className={`relative text-left rounded-xl p-4 border backdrop-blur-xs transition-all duration-200 hover:-translate-y-0.5 ${
+                    isActive
+                      ? "bg-[#15151C]/95 border-white/35 shadow-lg"
+                      : "bg-[#111117]/90 border-white/10 hover:bg-[#171720]/95 hover:border-white/25"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2 mb-2">
                     <span
-                      key={tag}
-                      className="px-2 py-0.5 text-[10px] font-mono-tech rounded bg-black/40 border border-white/10 text-zinc-300"
+                      className="text-[10px] font-mono-tech uppercase tracking-wider font-semibold"
+                      style={{ color: isActive ? "#93C5FD" : "#A1A1AA" }}
                     >
-                      {tag}
+                      {node.layer}
                     </span>
-                  ))}
-                </div>
-              </button>
-            );
-          })}
+                    {i < spec.nodes.length - 1 && (
+                      <ArrowRight
+                        className="hidden md:block w-3.5 h-3.5 transition-transform duration-200"
+                        style={{ color: isActive ? spec.stripe : "#71717A" }}
+                      />
+                    )}
+                  </div>
+                  <div className="text-sm font-bold text-white leading-snug">{node.title}</div>
+                  <div className="mt-2.5 flex flex-wrap gap-1">
+                    {node.tags.slice(0, 2).map((tag) => (
+                      <span
+                        key={tag}
+                        className="px-2 py-0.5 text-[10px] font-mono-tech rounded bg-black/40 border border-white/10 text-zinc-300"
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* Active Node Inspection Panel */}
         {activeNode && (
-          <div className="relative z-10 mt-5 rounded-xl bg-white/[0.04] border border-white/12 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div
+            key={activeNode.id}
+            className="relative z-10 mt-5 rounded-xl bg-white/[0.04] border border-white/12 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 project-stage-in"
+          >
             <div>
               <div className="text-[11px] font-mono-tech uppercase tracking-widest text-zinc-400">
                 {activeNode.layer} Detail
@@ -181,48 +216,77 @@ export function ProjectArchitectureStage({
 
       {/* Interactive 4-stage flow nodes */}
       <div className="relative z-10 my-5 space-y-2.5">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          {spec.nodes.slice(0, 4).map((node, i) => {
-            const isSelected = i === selectedNode;
-            return (
-              <button
-                key={node.id}
-                type="button"
-                aria-pressed={isSelected}
-                suppressHydrationWarning
-                onClick={() => setSelectedNode(i)}
-                className={`group/node text-left rounded-xl p-3 sm:p-3.5 border transition-all duration-200 ${
-                  isSelected
-                    ? "bg-white/[0.09] border-white/30 shadow-md"
-                    : "bg-white/[0.03] border-white/10 hover:bg-white/[0.06] hover:border-white/20"
-                }`}
-              >
-                <div className="flex items-center justify-between gap-1.5">
-                  <span
-                    className="text-[10px] font-mono-tech uppercase tracking-wider sm:truncate"
-                    style={{ color: isSelected ? "#93C5FD" : "#A1A1AA" }}
-                  >
-                    {node.layer}
-                  </span>
-                  <span
-                    className="w-1.5 h-1.5 rounded-full shrink-0 transition-transform group-hover/node:scale-125"
-                    style={{ backgroundColor: isSelected ? spec.stripe : "rgba(255,255,255,0.22)" }}
-                  />
-                </div>
-                <div className="text-xs sm:text-[13px] font-bold text-white mt-1 leading-snug sm:line-clamp-1">
-                  {node.title}
-                </div>
-                <div className="mt-1.5 text-[11px] text-zinc-400 sm:line-clamp-1">
-                  {node.tags.slice(0, 2).join(" · ")}
-                </div>
-              </button>
-            );
-          })}
+        <div className="relative">
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 400 120"
+            preserveAspectRatio="none"
+            className="hidden sm:block pointer-events-none absolute inset-4 w-[calc(100%-2rem)] h-[calc(100%-2rem)] z-0 opacity-60"
+          >
+            <path
+              d="M 40 30 L 360 30 L 40 90 L 360 90"
+              fill="none"
+              stroke={spec.stripe}
+              strokeOpacity="0.4"
+              strokeWidth="1.5"
+              className="arch-flow-line"
+            />
+          </svg>
+
+          <div className="relative z-10 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {spec.nodes.slice(0, 4).map((node, i) => {
+              const isSelected = i === selectedNode;
+              return (
+                <button
+                  key={node.id}
+                  type="button"
+                  aria-pressed={isSelected}
+                  suppressHydrationWarning
+                  onClick={() => setSelectedNode(i)}
+                  className={`group/node text-left rounded-xl p-3 sm:p-3.5 border backdrop-blur-xs transition-all duration-200 hover:-translate-y-0.5 ${
+                    isSelected
+                      ? "bg-[#15151C]/95 border-white/30 shadow-md"
+                      : "bg-[#101016]/90 border-white/10 hover:bg-[#171720]/95 hover:border-white/20"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-1.5">
+                    <span
+                      className="text-[10px] font-mono-tech uppercase tracking-wider sm:truncate"
+                      style={{ color: isSelected ? "#93C5FD" : "#A1A1AA" }}
+                    >
+                      {node.layer}
+                    </span>
+                    <span className="relative flex items-center justify-center w-2 h-2 shrink-0">
+                      {isSelected && (
+                        <span
+                          className="absolute inset-0 rounded-full animate-ping opacity-60"
+                          style={{ backgroundColor: spec.stripe }}
+                        />
+                      )}
+                      <span
+                        className="relative w-1.5 h-1.5 rounded-full transition-transform group-hover/node:scale-125"
+                        style={{ backgroundColor: isSelected ? spec.stripe : "rgba(255,255,255,0.22)" }}
+                      />
+                    </span>
+                  </div>
+                  <div className="text-xs sm:text-[13px] font-bold text-white mt-1 leading-snug sm:line-clamp-1">
+                    {node.title}
+                  </div>
+                  <div className="mt-1.5 text-[11px] text-zinc-400 sm:line-clamp-1">
+                    {node.tags.slice(0, 2).join(" · ")}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* Selected Node Details Bar */}
         {activeNode && (
-          <div className="rounded-xl bg-black/45 border border-white/12 px-3.5 py-3">
+          <div
+            key={activeNode.id}
+            className="rounded-xl bg-black/45 border border-white/12 px-3.5 py-3 project-stage-in"
+          >
             <div className="flex items-center justify-between gap-2 mb-1">
               <span className="text-[10px] font-mono-tech uppercase tracking-widest text-blue-300">
                 {activeNode.layer} · {activeNode.title}
@@ -268,16 +332,34 @@ export function ProjectCardMiniDiagram({ project, spec }: { project: Project; sp
         </span>
       </div>
 
-      <div className="relative z-10 grid grid-cols-3 gap-1.5 my-2">
-        {spec.nodes.slice(0, 3).map((node) => (
-          <div
-            key={node.id}
-            className="rounded-lg bg-white/[0.04] border border-white/10 px-2 py-1.5"
-          >
-            <div className="text-[9px] font-mono-tech text-zinc-400 truncate">{node.layer}</div>
-            <div className="text-[11px] font-semibold text-zinc-100 truncate mt-0.5">{node.title}</div>
-          </div>
-        ))}
+      <div className="relative z-10 my-2 transition-transform duration-500 ease-out group-hover/card:scale-[1.03]">
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 300 10"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute inset-x-4 top-1/2 -translate-y-1/2 w-[calc(100%-2rem)] h-2.5 z-0 opacity-50"
+        >
+          <line
+            x1="0"
+            y1="5"
+            x2="300"
+            y2="5"
+            stroke={spec.stripe}
+            strokeWidth="1.5"
+            className="arch-flow-line"
+          />
+        </svg>
+        <div className="relative z-10 grid grid-cols-3 gap-1.5">
+          {spec.nodes.slice(0, 3).map((node) => (
+            <div
+              key={node.id}
+              className="rounded-lg bg-[#111117]/90 border border-white/10 px-2 py-1.5 transition-colors duration-300 group-hover/card:border-white/20"
+            >
+              <div className="text-[9px] font-mono-tech text-zinc-400 truncate">{node.layer}</div>
+              <div className="text-[11px] font-semibold text-zinc-100 truncate mt-0.5">{node.title}</div>
+            </div>
+          ))}
+        </div>
       </div>
 
       <div className="relative z-10 text-xs text-zinc-400 truncate font-mono-tech">

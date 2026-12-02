@@ -1,7 +1,7 @@
 import { Bot, Cpu, Server, LineChart, Brain, Workflow, CheckCircle2, GraduationCap, Zap, LucideIcon } from "lucide-react";
 import { Profile, PageSection } from "@/types";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
-import { TextReveal, ParallaxImage, StaggerReveal } from "@/components/motion/MotionPrimitives";
+import { TextReveal, ParallaxImage, StaggerReveal, AnimatedStatValue } from "@/components/motion/MotionPrimitives";
 
 const ICON_MAP: Record<string, LucideIcon> = {
   Bot,
@@ -140,11 +140,16 @@ export function AboutSection({ section, config = {} }: AboutSectionProps) {
                   <div
                     key={idx}
                     data-stagger-item
-                    className={idx > 0 ? "sm:border-l sm:border-gray-300/70 sm:pl-4" : ""}
+                    className={
+                      idx > 0
+                        ? "sm:border-l sm:border-gray-300/70 sm:pl-4 group/stat"
+                        : "group/stat"
+                    }
                   >
-                    <div className="text-sm sm:text-base font-bold text-gray-950 tracking-tight">
-                      {stat.value}
-                    </div>
+                    <AnimatedStatValue
+                      value={stat.value}
+                      className="block text-sm sm:text-base font-bold text-gray-950 tracking-tight transition-colors group-hover/stat:text-blue-700"
+                    />
                     <div className="text-xs text-slate-600 mt-1 font-mono-tech">{stat.label}</div>
                   </div>
                 ))}
@@ -162,13 +167,13 @@ export function AboutSection({ section, config = {} }: AboutSectionProps) {
                     <div
                       key={idx}
                       data-stagger-item
-                      className="py-5 sm:py-6 flex items-start gap-4 group"
+                      className="py-5 sm:py-6 flex items-start gap-4 group relative transition-transform duration-300 hover:translate-x-1"
                     >
                       <div className="flex flex-col items-center gap-1.5 shrink-0 pt-0.5">
-                        <div className="w-9 h-9 rounded-xl bg-blue-50 border border-blue-100 text-blue-600 flex items-center justify-center group-hover:bg-blue-600 group-hover:text-white group-hover:border-blue-600 transition-colors duration-250">
-                          <Icon className="w-4 h-4" />
+                        <div className="w-9 h-9 rounded-xl bg-blue-50 border border-blue-100 text-blue-600 flex items-center justify-center group-hover:bg-blue-600 group-hover:text-white group-hover:border-blue-600 group-hover:scale-110 group-hover:shadow-sm transition-all duration-300">
+                          <Icon className="w-4 h-4 transition-transform duration-300 group-hover:-rotate-3" />
                         </div>
-                        <span className="text-[10px] font-mono-tech text-slate-400">
+                        <span className="text-[10px] font-mono-tech text-slate-400 group-hover:text-blue-600 transition-colors">
                           {String(idx + 1).padStart(2, "0")}
                         </span>
                       </div>

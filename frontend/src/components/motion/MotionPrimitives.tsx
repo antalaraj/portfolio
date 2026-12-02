@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, ReactNode } from "react";
+import { useEffect, useRef, useState, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 async function loadGsap() {
@@ -349,5 +349,70 @@ export function StaggerReveal({
     <div ref={ref} className={className}>
       {children}
     </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* 5. AnimatedStatValue — Smooth numeric count-up with safe text passthrough  */
+/* -------------------------------------------------------------------------- */
+interface AnimatedStatValueProps {
+  value: string;
+  className?: string;
+  duration?: number;
+}
+
+export function AnimatedStatValue({
+  value,
+  className,
+  duration = 950,
+}: AnimatedStatValueProps) {
+  const match = value.trim().match(/^(\d+(?:\.\d+)?)(.*)$/);
+  const numericTarget = match ? parseFloat(match[1]) : null;
+  const suffix = match ? match[2] : "";
+  const decimals = match && match[1].includes(".") ? match[1].split(".")[1].length : 0;
+
+  const [display, setDisplay] = useState(value);
+  const elRef = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    if (numericTarget === null || !elRef.current) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const el = elRef.current;
+    let rafId = 0;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        observer.disconnect();
+        const start = performance.now();
+        const step = (now: number) => {
+          const t = Math.min(1, (now - start) / duration);
+          const eased = 1 - Math.pow(1 - t, 3);
+          const current = numericTarget * eased;
+          const formatted = decimals > 0 ? current.toFixed(decimals) : Math.round(current).toString();
+          setDisplay(`${formatted}${suffix}`);
+          if (t < 1) {
+            rafId = window.requestAnimationFrame(step);
+          } else {
+            setDisplay(value);
+          }
+        };
+        rafId = window.requestAnimationFrame(step);
+      },
+      { threshold: 0.2 }
+    );
+
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, [value, numericTarget, suffix, decimals, duration]);
+
+  return (
+    <span ref={elRef} className={className}>
+      {display}
+    </span>
   );
 }

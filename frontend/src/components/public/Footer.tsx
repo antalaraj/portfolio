@@ -73,7 +73,7 @@ export function Footer({ setting, profile }: FooterProps) {
                   href={githubUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="p-2.5 rounded-xl bg-gray-50 text-slate-600 hover:text-gray-900 hover:bg-gray-100 border border-gray-200 transition-all hover:scale-105"
+                  className="p-2.5 rounded-xl bg-gray-50 text-slate-600 hover:text-gray-900 hover:bg-gray-100 border border-gray-200 transition-all duration-200 hover:-translate-y-0.5 hover:scale-105 hover:shadow-sm"
                   aria-label="GitHub Profile"
                 >
                   <GithubIcon className="w-4 h-4" />
@@ -84,7 +84,7 @@ export function Footer({ setting, profile }: FooterProps) {
                   href={linkedinUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="p-2.5 rounded-xl bg-blue-50 text-blue-600 hover:text-blue-700 hover:bg-blue-100 border border-blue-100 transition-all hover:scale-105"
+                  className="p-2.5 rounded-xl bg-blue-50 text-blue-600 hover:text-blue-700 hover:bg-blue-100 border border-blue-100 transition-all duration-200 hover:-translate-y-0.5 hover:scale-105 hover:shadow-sm"
                   aria-label="LinkedIn Profile"
                 >
                   <LinkedinIcon className="w-4 h-4" />
@@ -93,7 +93,7 @@ export function Footer({ setting, profile }: FooterProps) {
               {emailHref && (
                 <a
                   href={emailHref}
-                  className="p-2.5 rounded-xl bg-gray-50 text-slate-600 hover:text-emerald-600 hover:bg-emerald-50 border border-gray-200 transition-all hover:scale-105"
+                  className="p-2.5 rounded-xl bg-gray-50 text-slate-600 hover:text-emerald-600 hover:bg-emerald-50 border border-gray-200 transition-all duration-200 hover:-translate-y-0.5 hover:scale-105 hover:shadow-sm"
                   aria-label="Contact Email"
                 >
                   <Mail className="w-4 h-4" />
@@ -114,7 +114,7 @@ export function Footer({ setting, profile }: FooterProps) {
                     href={item.href}
                     target={item.is_external ? "_blank" : undefined}
                     rel={item.is_external ? "noopener noreferrer" : undefined}
-                    className="text-sm text-slate-600 hover:text-blue-600 transition-colors inline-flex items-center gap-1 group"
+                    className="link-underline-slide text-sm text-slate-600 hover:text-blue-600 transition-colors inline-flex items-center gap-1 group"
                   >
                     {item.label}
                   </Link>
@@ -134,7 +134,7 @@ export function Footer({ setting, profile }: FooterProps) {
                     href={item.href}
                     target={item.is_external ? "_blank" : undefined}
                     rel={item.is_external ? "noopener noreferrer" : undefined}
-                    className="text-sm text-slate-600 hover:text-blue-600 transition-colors"
+                    className="link-underline-slide text-sm text-slate-600 hover:text-blue-600 transition-colors inline-block"
                   >
                     {item.label}
                   </Link>

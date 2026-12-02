@@ -69,14 +69,14 @@ export function ExperienceTimeline({
 
               return (
                 <ScrollReveal key={exp.id} direction="up" delay={0.07 * idx}>
-                  <div className="relative pl-12 sm:pl-14">
-                    {/* Node */}
-                    <div className="absolute left-0 top-6 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-white border-2 border-blue-600 flex items-center justify-center shadow-sm">
-                      <Briefcase className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-600" />
+                  <div className="group/exp relative pl-12 sm:pl-14">
+                    {/* Milestone Node */}
+                    <div className="absolute left-0 top-6 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-white border-2 border-blue-600 ring-4 ring-blue-50/80 flex items-center justify-center shadow-sm transition-all duration-300 group-hover/exp:scale-110 group-hover/exp:shadow-md group-hover/exp:ring-blue-100">
+                      <Briefcase className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-600 transition-transform duration-300 group-hover/exp:-rotate-6" />
                     </div>
 
                     {/* Editorial 2-Column Career Entry (avoids nested mini-cards) */}
-                    <div className="bg-white rounded-2xl double-bezel p-6 sm:p-8 lg:p-10 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10">
+                    <div className="bg-white rounded-2xl double-bezel p-6 sm:p-8 lg:p-10 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 transition-shadow duration-300 group-hover/exp:shadow-[0_14px_34px_rgba(15,23,42,0.06)]">
                       <div className="lg:col-span-4 space-y-3 lg:border-r lg:border-gray-100 lg:pr-6">
                         {typeLabel && (
                           <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-mono-tech font-semibold bg-blue-50 text-blue-700 border border-blue-100">
@@ -118,7 +118,7 @@ export function ExperienceTimeline({
                             {exp.responsibilities.map((resp, i) => (
                               <li
                                 key={i}
-                                className="py-3 first:pt-3.5 last:pb-0 flex items-start gap-3 text-sm text-slate-600 leading-relaxed"
+                                className="py-3 first:pt-3.5 last:pb-0 flex items-start gap-3 text-sm text-slate-600 leading-relaxed transition-transform duration-200 hover:translate-x-1"
                               >
                                 <span className="text-[11px] font-mono-tech font-semibold text-blue-600 pt-0.5 shrink-0">
                                   {String(i + 1).padStart(2, "0")}

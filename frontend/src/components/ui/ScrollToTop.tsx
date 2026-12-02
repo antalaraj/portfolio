@@ -12,6 +12,7 @@ export function ScrollToTop() {
   const pathname = usePathname();
   const [visible, setVisible] = useState(false);
   const [onDark, setOnDark] = useState(false);
+  const [scrollProgress, setScrollProgress] = useState(0);
 
   useEffect(() => {
     let rafId = 0;
@@ -19,8 +20,15 @@ export function ScrollToTop() {
       if (rafId) return;
       rafId = window.requestAnimationFrame(() => {
         rafId = 0;
-        const shouldShow = window.scrollY > 480;
+        const y = window.scrollY;
+        const maxScroll = Math.max(
+          1,
+          document.documentElement.scrollHeight - window.innerHeight
+        );
+        const pct = Math.min(1, Math.max(0, y / maxScroll));
+        const shouldShow = y > 420;
         setVisible((prev) => (prev === shouldShow ? prev : shouldShow));
+        setScrollProgress((prev) => (Math.abs(prev - pct) < 0.01 ? prev : pct));
       });
     };
 
@@ -71,22 +79,51 @@ export function ScrollToTop() {
     }
   };
 
+  const radius = 18;
+  const circumference = 2 * Math.PI * radius;
+  const dashOffset = circumference * (1 - scrollProgress);
+
   return (
     <button
       type="button"
       onClick={handleScrollTop}
       aria-label="Back to top"
-      className={`fixed bottom-5 right-5 sm:bottom-7 sm:right-7 z-40 w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 shadow-lg hover:-translate-y-0.5 active:scale-95 ${
+      className={`fixed bottom-5 right-5 sm:bottom-7 sm:right-7 z-40 w-11 h-11 rounded-full flex items-center justify-center transition-all duration-300 shadow-lg hover:-translate-y-1 active:scale-95 ${
         visible
           ? "opacity-100 translate-y-0 pointer-events-auto"
           : "opacity-0 translate-y-3 pointer-events-none"
       } ${
         onDark
-          ? "bg-white/95 text-gray-950 border border-white/30 hover:bg-white"
+          ? "bg-zinc-900/95 text-white border border-white/20 hover:bg-zinc-800"
           : "bg-gray-950 text-white border border-white/15 hover:bg-blue-600"
       }`}
     >
-      <ArrowUp className="w-4 h-4" />
+      <svg
+        aria-hidden="true"
+        className="absolute inset-0 w-full h-full -rotate-90 pointer-events-none"
+        viewBox="0 0 44 44"
+      >
+        <circle
+          cx="22"
+          cy="22"
+          r={radius}
+          fill="none"
+          stroke={onDark ? "rgba(255,255,255,0.16)" : "rgba(255,255,255,0.14)"}
+          strokeWidth="2"
+        />
+        <circle
+          cx="22"
+          cy="22"
+          r={radius}
+          fill="none"
+          stroke={onDark ? "#60A5FA" : "#3B82F6"}
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={dashOffset}
+        />
+      </svg>
+      <ArrowUp className="w-4 h-4 relative z-10" />
     </button>
   );
 }

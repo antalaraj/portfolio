@@ -19,6 +19,7 @@ import {
   ProjectArchitectureStage,
   ProjectCardMiniDiagram,
 } from "@/components/public/ProjectArchitectureStage";
+import { ProjectTiltCard } from "@/components/public/ProjectTiltCard";
 
 function DeferredMobileStage({ project, spec }: { project: Project; spec: ProjectCaseSpec }) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -241,7 +242,7 @@ export function CinematicProjectShowcase({
       <div ref={pinStageRef} className="hidden lg:block relative z-10">
         <div className="max-w-6xl mx-auto px-6 lg:px-8 py-4 min-h-[calc(100vh-4.5rem)] flex flex-col justify-center">
           {/* Top Chapter Rail */}
-          <div className="flex items-center justify-between gap-3 pb-4 mb-5 border-b border-white/10">
+          <div className="relative flex items-center justify-between gap-3 pb-4 mb-5 border-b border-white/10">
             <div className="flex flex-wrap items-center gap-1.5">
               {displayedProjects.map((proj, idx) => {
                 const isSelected = idx === activeIdx;
@@ -251,7 +252,7 @@ export function CinematicProjectShowcase({
                     type="button"
                     suppressHydrationWarning
                     onClick={() => jumpToProject(idx)}
-                    className={`px-3 py-1 rounded-full text-[11px] font-semibold transition-all duration-300 shrink-0 ${
+                    className={`px-3 py-1 rounded-full text-[11px] font-semibold transition-all duration-300 shrink-0 active:scale-[0.97] ${
                       isSelected
                         ? "bg-white text-zinc-950 shadow-sm"
                         : "bg-white/5 text-zinc-400 hover:text-white hover:bg-white/10 border border-white/10"
@@ -272,7 +273,7 @@ export function CinematicProjectShowcase({
                 suppressHydrationWarning
                 onClick={() => jumpToProject(activeIdx - 1)}
                 disabled={activeIdx === 0}
-                className="w-8 h-8 rounded-full border border-white/15 flex items-center justify-center text-zinc-300 hover:bg-white/10 disabled:opacity-30 transition-all"
+                className="w-8 h-8 rounded-full border border-white/15 flex items-center justify-center text-zinc-300 hover:bg-white/10 disabled:opacity-30 transition-all active:scale-95"
                 aria-label="Previous project"
               >
                 <ChevronLeft className="w-4 h-4" />
@@ -282,19 +283,32 @@ export function CinematicProjectShowcase({
                 suppressHydrationWarning
                 onClick={() => jumpToProject(activeIdx + 1)}
                 disabled={activeIdx === total - 1}
-                className="w-8 h-8 rounded-full border border-white/15 flex items-center justify-center text-zinc-300 hover:bg-white/10 disabled:opacity-30 transition-all"
+                className="w-8 h-8 rounded-full border border-white/15 flex items-center justify-center text-zinc-300 hover:bg-white/10 disabled:opacity-30 transition-all active:scale-95"
                 aria-label="Next project"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
+            </div>
+
+            {/* Chapter Progress Track */}
+            <div
+              aria-hidden="true"
+              className="absolute bottom-0 left-0 right-0 h-[2px] bg-white/10 overflow-hidden"
+            >
+              <div
+                className="h-full transition-all duration-500 ease-out"
+                style={{
+                  width: `${((activeIdx + 1) / Math.max(total, 1)) * 100}%`,
+                  backgroundColor: activeSpec.stripe,
+                }}
+              />
             </div>
           </div>
 
           {/* Main Stage Grid */}
           <div
             key={active.id}
-            className="grid grid-cols-12 gap-7 xl:gap-10 items-center"
-            style={{ animation: "fadeIn 0.35s cubic-bezier(0.25,0.1,0.25,1)" }}
+            className="grid grid-cols-12 gap-7 xl:gap-10 items-center project-stage-in"
           >
             {/* Interactive Visual / Architecture Stage */}
             <div className="col-span-6">
@@ -513,7 +527,7 @@ export function ProjectCard({ project }: { project: Project }) {
   const hasRealImage = isRealProjectImageUrl(project.thumbnail_url);
 
   return (
-    <div className="group/card relative bg-white rounded-2xl double-bezel overflow-hidden transition-all duration-300 flex flex-col hover-lift">
+    <ProjectTiltCard className="group/card relative bg-white rounded-2xl double-bezel overflow-hidden transition-shadow duration-300 flex flex-col hover:shadow-[0_18px_40px_rgba(15,23,42,0.1)]">
       <div
         aria-hidden="true"
         className="h-[3px] w-full shrink-0"
@@ -604,6 +618,6 @@ export function ProjectCard({ project }: { project: Project }) {
           </div>
         </div>
       </div>
-    </div>
+    </ProjectTiltCard>
   );
 }
